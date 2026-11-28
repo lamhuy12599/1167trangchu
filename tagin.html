@@ -89,10 +89,10 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
   background-repeat: no-repeat; background-position: right 12px center; }
 .sort-select { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
 
-/* ---------- Chọn loại (Foods / Drinks / Khác) ---------- */
-.seg { display: flex; gap: 8px; padding: 6px; background: var(--bg); border: 1.5px solid #c9d5d0; border-radius: 14px; }
+/* ---------- Chọn loại (Foods Ambient / Foods Steam / Drinks / Khác) ---------- */
+.seg { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px; background: var(--bg); border: 1.5px solid #c9d5d0; border-radius: 14px; }
 .seg-btn {
-  flex: 1; height: 46px; border: 0; border-radius: 10px; background: transparent;
+  flex: 1 1 calc(50% - 8px); height: 46px; border: 0; border-radius: 10px; background: transparent;
   font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; touch-action: manipulation;
   transition: background .15s, color .15s;
 }
@@ -274,7 +274,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
       <div class="toolbar-row">
         <select id="categoryFilter" class="sort-select" onchange="updateView()" aria-label="Lọc theo loại">
           <option value="all">Tất cả loại</option>
-          <option value="Foods">🍱 Foods</option>
+          <option value="FoodsAmbient">🍱 Foods Ambient</option>
+          <option value="FoodsSteam">♨️ Foods Steam</option>
           <option value="Drinks">🥤 Drinks</option>
           <option value="Khac">📦 Khác</option>
         </select>
@@ -321,7 +322,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
       <div class="field-row">
         <label>Loại sản phẩm</label>
         <div class="seg" id="categorySeg" role="radiogroup" aria-label="Loại sản phẩm">
-          <button type="button" class="seg-btn" data-cat="Foods" role="radio">🍱 Foods</button>
+          <button type="button" class="seg-btn" data-cat="FoodsAmbient" role="radio">🍱 Foods Ambient</button>
+          <button type="button" class="seg-btn" data-cat="FoodsSteam" role="radio">♨️ Foods Steam</button>
           <button type="button" class="seg-btn" data-cat="Drinks" role="radio">🥤 Drinks</button>
           <button type="button" class="seg-btn" data-cat="Khac" role="radio">📦 Khác</button>
         </div>
@@ -379,8 +381,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
     let cachedFontBase64 = null;
     let editingItem = null;      // null = thêm mới; object = đang sửa
     let confirmAction = null;
-    let currentCategory = 'Foods';
-    const CAT_LABEL = { Foods: '🍱 Foods', Drinks: '🥤 Drinks', Khac: '📦 Khác' };
+    let currentCategory = 'FoodsAmbient';
+    const CAT_LABEL = { FoodsAmbient: '🍱 Foods Ambient', FoodsSteam: '♨️ Foods Steam', Drinks: '🥤 Drinks', Khac: '📦 Khác' };
 
     function setCategory(cat, applyDefaultDate) {
         currentCategory = cat;
@@ -443,7 +445,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
     }
     function toCategory(v) {
         const t = String(v || '').toLowerCase().trim();
-        if (t.startsWith('food')) return 'Foods';
+        if (t.startsWith('food')) return t.indexOf('steam') > -1 ? 'FoodsSteam' : 'FoodsAmbient';
         if (t.startsWith('drink')) return 'Drinks';
         return 'Khac';
     }
@@ -588,7 +590,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
         document.getElementById('itemForm').reset();
         document.getElementById('fieldNhietDo').value = 'Ambient';
         document.getElementById('fieldNgaySanXuat').value = localISO(new Date());
-        setCategory('Foods', false);
+        setCategory('FoodsAmbient', false);
         openOverlay('modalOverlay');
     }
 
