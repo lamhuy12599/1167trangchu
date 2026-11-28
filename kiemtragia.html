@@ -174,6 +174,12 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
 .policy.none { background: var(--bg); border-color: var(--line); }
 .policy.none .k { color: var(--muted); }
 .policy.none .v { color: var(--muted); font-weight: 500; }
+.policy.info { background: #fff5ea; border-color: #f7d7b6; margin-top: 10px; }
+.policy.info .k { color: var(--orange-dark); }
+.policy.info .v { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.45; }
+.policy.cond { background: var(--green-soft); border-color: #bfe0d5; margin-top: 10px; }
+.policy.cond .k { color: var(--green-dark); }
+.policy.cond .v { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.45; }
 .rows { padding: 6px 16px 4px; }
 .row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #edf2ef; font-size: 15px; }
 .row:last-child { border-bottom: 0; }
@@ -337,6 +343,14 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
         <div class="k">Quy định đổi trả</div>
         <div class="v" id="resReturn">-</div>
       </div>
+      <div class="policy info" id="deadlineBox" style="display:none">
+        <div class="k">Thời hạn cho NCC đến Return / Exchange</div>
+        <div class="v" id="resDeadline">-</div>
+      </div>
+      <div class="policy cond" id="condBox" style="display:none">
+        <div class="k">Điều kiện để Return</div>
+        <div class="v" id="resCond">-</div>
+      </div>
       <div class="rows">
         <div class="row"><span class="k">Mã sản phẩm</span><span class="v id" id="resProductId">-</span></div>
         <div class="row"><span class="k">Group</span><span class="v" id="resGroup">-</span></div>
@@ -376,7 +390,7 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
 
     <div class="import-box">
       <h3>Chính sách đổi trả</h3>
-      <p>File Excel có các cột Product Name, Requirement và Product ID (nếu có). Khớp theo Product ID trước, không có thì khớp theo tên.</p>
+      <p>File Excel có các cột Product Name, Requirement và Product ID (nếu có), có thể kèm \"Thời hạn cho NCC đến Return hoặc Exchange\" và \"Điều kiện để Return\". Khớp theo Product ID trước, không có thì khớp theo tên.</p>
       <input type="file" id="filePolicy" accept=".xlsx,.xls" hidden>
       <button class="btn btn-purple btn-block" id="btnPolicy" onclick="document.getElementById('filePolicy').click()">Tải file đổi trả lên</button>
       <div class="progress" id="progPolicy"></div>
@@ -483,12 +497,19 @@ function pick(item, map, keys) {
   return "";
 }
 
+// Ô "0" hoặc trống nghĩa là không có thông tin
+function cleanExtra(v) {
+  const t = cell(v);
+  return t === "0" ? "" : t;
+}
+
 // Chấp nhận cả dạng gọn (compact) lẫn dạng mảng object của backend cũ
 function normalizePayload(data) {
   if (data && Array.isArray(data.items)) {
     return data.items.map(a => ({
       id: cell(a[0]), bc: cell(a[1]), name: cell(a[2]), price: cell(a[3]),
-      policy: cell(a[4]), group: cell(a[5]), cat: cell(a[6]), sub: cell(a[7])
+      policy: cell(a[4]), group: cell(a[5]), cat: cell(a[6]), sub: cell(a[7]),
+      deadline: cleanExtra(a[8]), cond: cleanExtra(a[9])
     }));
   }
   if (Array.isArray(data)) {
@@ -503,7 +524,9 @@ function normalizePayload(data) {
         policy: pick(item, map, ["returnpolicy"]),
         group: pick(item, map, ["group"]),
         cat: pick(item, map, ["category"]),
-        sub: pick(item, map, ["subcategory"])
+        sub: pick(item, map, ["subcategory"]),
+        deadline: cleanExtra(pick(item, map, ["returndeadline", "supplierdeadline"])),
+        cond: cleanExtra(pick(item, map, ["returncondition"]))
       };
     });
   }
@@ -555,7 +578,7 @@ async function loadCatalog(force) {
     const list = normalizePayload(data);
     buildIndex(list);
     const ts = data && data.updated ? data.updated : Date.now();
-    idb.set("catalog", { updated: ts, items: list.map(({ id, bc, name, price, policy, group, cat, sub }) => ({ id, bc, name, price, policy, group, cat, sub })) });
+    idb.set("catalog", { updated: ts, items: list.map(({ id, bc, name, price, policy, group, cat, sub, deadline, cond }) => ({ id, bc, name, price, policy, group, cat, sub, deadline, cond })) });
     setSync("ok", products.length.toLocaleString("vi-VN") + " sản phẩm · cập nhật " + timeLabel(Date.now()));
   } catch (err) {
     console.error(err);
@@ -734,6 +757,10 @@ function showProduct(p) {
   }
   $("resReturn").textContent = p.policy || "Chưa có quy định";
   $("policyBox").classList.toggle("none", !p.policy);
+  $("resDeadline").textContent = p.deadline || "";
+  $("deadlineBox").style.display = p.deadline ? "" : "none";
+  $("resCond").textContent = p.cond || "";
+  $("condBox").style.display = p.cond ? "" : "none";
   $("resProductId").textContent = dash(p.id);
   $("resGroup").textContent = dash(p.group);
   $("resCat").textContent = dash(p.cat);
@@ -875,7 +902,9 @@ function progress(id, msg, type) {
   el.className = "progress show " + (type || "info");
 }
 
-function normKey(k) { return String(k || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function normKey(k) {
+  return String(k || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
+}
 
 // Đọc file Excel, tự dò dòng tiêu đề (không bắt buộc ở dòng 1), trả về mảng object theo tên cột đã chuẩn hóa
 function readSheet(file, mustHave) {
@@ -909,6 +938,12 @@ function readSheet(file, mustHave) {
 
 function field(row, keys) {
   for (const k of keys) if (row[k] !== undefined && cell(row[k]) !== "") return cell(row[k]);
+  return "";
+}
+
+// Tìm cột theo từ khóa trong tên cột (đã bỏ dấu), dùng cho tiêu đề tiếng Việt dài
+function fieldLike(row, test) {
+  for (const k in row) if (test(k) && cleanExtra(row[k]) !== "") return cleanExtra(row[k]);
   return "";
 }
 
@@ -962,7 +997,9 @@ async function importPolicy(file) {
     const rows = raw.map(r => ({
       name: field(r, ["productname", "name", "shortname"]),
       requirement: field(r, ["requirement", "returnpolicy", "quydinh"]),
-      productId: field(r, ["productid", "id"])
+      productId: field(r, ["productid", "id"]),
+      deadline: fieldLike(r, k => k.includes("thoihan") || k.includes("deadline")),
+      condition: fieldLike(r, k => k.includes("dieukien"))
     })).filter(r => (r.name || r.productId) && r.requirement);
     if (!rows.length) throw new Error("Không có dòng nào có Product Name và Requirement.");
 
