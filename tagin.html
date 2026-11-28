@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008061">
+<title>7-ELEVEN - Tag Hạn Sử Dụng</title>
+<link rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/1280px-7-eleven_logo.svg.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --green: #008061;
+  --green-dark: #00634b;
+  --green-soft: #e5f4ef;
+  --orange: #f37021;
+  --orange-dark: #d85a0f;
+  --red: #e2231a;
+  --red-soft: #fdecea;
+  --ink: #14201c;
+  --muted: #5d6c66;
+  --line: #dbe4e0;
+  --bg: #f1f5f3;
+  --card: #ffffff;
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg); color: var(--ink);
+  min-height: 100vh; line-height: 1.45; -webkit-font-smoothing: antialiased;
+}
+button, input, select { font-family: inherit; }
+:focus-visible { outline: 3px solid rgba(0,128,97,.45); outline-offset: 2px; }
+
+.app { max-width: 480px; margin: 0 auto; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- Header ---------- */
+.header {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--card);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 1px 0 var(--line);
+}
+.header::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+  background: linear-gradient(to right, var(--green) 0 36%, var(--red) 36% 66%, var(--orange) 66% 100%);
+}
+.logo { height: 34px; width: auto; flex: none; }
+.title { flex: 1; min-width: 0; }
+.title h1 { font-size: 17px; font-weight: 700; letter-spacing: -.2px; line-height: 1.2; }
+.title p { font-size: 12px; color: var(--muted); }
+.icon-btn {
+  flex: none; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--line); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; font-size: 18px;
+}
+.icon-btn:active { background: var(--line); }
+.icon-btn svg { width: 20px; height: 20px; }
+
+.main { padding: 14px 14px 0; }
+
+/* ---------- Thẻ & ô nhập ---------- */
+.card {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--line); padding: 16px;
+  box-shadow: 0 1px 2px rgba(20,32,28,.04);
+}
+.toolbar-row { display: flex; gap: 10px; }
+.toolbar-row + .toolbar-row { margin-top: 10px; }
+.search-wrap { position: relative; flex: 1; min-width: 0; }
+.search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+input[type="text"], input[type="number"], input[type="date"], select {
+  width: 100%; height: 52px; padding: 0 14px;
+  font-size: 16px; color: var(--ink);
+  background: #fff; border: 1.5px solid #c9d5d0; border-radius: 12px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.search-wrap input { padding-left: 40px; }
+input::placeholder { color: #8a9892; }
+input:focus, select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px rgba(0,128,97,.15); }
+select { appearance: none; -webkit-appearance: none; padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6c66' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; }
+.sort-select { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
+
+/* ---------- Chọn loại (Foods / Drinks / Khác) ---------- */
+.seg { display: flex; gap: 8px; padding: 6px; background: var(--bg); border: 1.5px solid #c9d5d0; border-radius: 14px; }
+.seg-btn {
+  flex: 1; height: 46px; border: 0; border-radius: 10px; background: transparent;
+  font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; touch-action: manipulation;
+  transition: background .15s, color .15s;
+}
+.seg-btn.active { background: var(--green); color: #fff; box-shadow: 0 1px 4px rgba(0,128,97,.35); }
+.seg-btn:not(.active):active { background: var(--line); }
+.badge-cat { color: #7a3d00; background: #fff1e4; border-color: #f9d3b2; }
+
+/* ---------- Nút ---------- */
+.btn {
+  height: 52px; padding: 0 18px; border: 0; border-radius: 12px;
+  font-size: 16px; font-weight: 600; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  touch-action: manipulation; transition: transform .1s, background .15s;
+}
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .55; pointer-events: none; }
+.btn-primary { background: var(--green); }
+.btn-primary:hover { background: var(--green-dark); }
+.btn-secondary { background: #fff; color: var(--ink); border: 1.5px solid #c9d5d0; }
+.btn-secondary:active { background: var(--bg); }
+.btn-print { display: none; width: 100%; margin-top: 12px; font-size: 15px; background: var(--orange); }
+.btn-print:hover { background: var(--orange-dark); }
+
+/* ---------- Danh sách ---------- */
+.list-meta { display: flex; justify-content: space-between; align-items: center; margin: 16px 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.empty-hint, .loading { text-align: center; color: var(--muted); padding: 40px 20px; font-weight: 500; font-size: 14.5px; display: none; }
+#itemList { display: none; flex-direction: column; gap: 12px; }
+.item-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: 0 1px 2px rgba(20,32,28,.04);
+}
+.item-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.food-name { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.pill-btn { border: 0; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 36px; touch-action: manipulation; }
+.pill-btn:active { transform: scale(.95); }
+.pill-edit { background: var(--green-soft); color: var(--green-dark); }
+.pill-delete { background: var(--red-soft); color: #a91811; }
+.barcode-container { display: block; text-align: center; background: #fff; padding: 10px; border-radius: 12px; border: 1px solid var(--line); }
+.barcode-img { max-width: 100%; height: auto; display: inline-block; }
+.no-barcode { color: var(--red); font-size: 13px; font-weight: 600; }
+.item-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.badge { display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.badge-expiry { color: #a91811; background: var(--red-soft); border-color: #f6c4c0; }
+.badge-store { color: var(--green-dark); background: var(--green-soft); border-color: #bfe0d6; }
+.badge-missing { color: #8a4a00; background: #fff1e4; border-color: #f9d3b2; }
+.link-btn { background: none; border: 0; color: var(--red); font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 4px; }
+
+/* ---------- Nút thêm ---------- */
+.fab {
+  position: fixed; right: max(18px, calc(50% - 222px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  width: 58px; height: 58px; border-radius: 50%; border: 0; cursor: pointer;
+  font-size: 30px; font-weight: 400; color: #fff; line-height: 1;
+  background: var(--orange); box-shadow: 0 6px 18px rgba(216,90,15,.4);
+  display: flex; align-items: center; justify-content: center; z-index: 60;
+  transition: transform .1s, background .15s;
+}
+.fab:hover { background: var(--orange-dark); }
+.fab:active { transform: scale(.92); }
+
+/* ---------- Bottom sheet ---------- */
+.sheet-overlay, .alert-overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(20,32,28,.5); opacity: 0; transition: opacity .2s ease;
+}
+.sheet-overlay { align-items: flex-end; justify-content: center; }
+.alert-overlay { align-items: center; justify-content: center; z-index: 150; padding: 20px; }
+.sheet-overlay.open, .alert-overlay.open { display: flex; }
+.sheet-overlay.show, .alert-overlay.show { opacity: 1; }
+.sheet-box {
+  width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+  background: var(--card); border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(40px); transition: transform .25s ease-out;
+}
+.sheet-overlay.show .sheet-box { transform: none; }
+.sheet-handle { display: none; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-header h2 { font-size: 18px; font-weight: 700; }
+.modal-close { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); cursor: pointer; font-size: 15px; }
+.modal-close:active { background: var(--line); }
+.field-row { margin-bottom: 16px; }
+.field-row label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+.field-hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+.modal-actions .btn-secondary { flex: 1; }
+.modal-actions .btn-primary { flex: 2; }
+
+/* ---------- Hộp xác nhận ---------- */
+.alert-box { width: 100%; max-width: 320px; background: var(--card); border-radius: var(--radius); overflow: hidden; text-align: center; transform: scale(.94); transition: transform .2s ease-out; }
+.alert-overlay.show .alert-box { transform: none; }
+.alert-body { padding: 20px 18px 16px; }
+.alert-body h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.alert-body p { font-size: 14px; color: var(--muted); line-height: 1.45; }
+.alert-actions { display: flex; border-top: 1px solid var(--line); }
+.alert-btn { flex: 1; padding: 14px 8px; background: none; border: 0; font-size: 16px; font-weight: 600; cursor: pointer; color: var(--green-dark); min-height: 52px; }
+.alert-btn + .alert-btn { border-left: 1px solid var(--line); }
+.alert-btn:active { background: var(--bg); }
+.alert-btn-destructive { color: var(--red); }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 200;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: #fff; font-size: 14.5px; font-weight: 500;
+  padding: 12px 18px; border-radius: 12px; max-width: calc(100% - 32px); text-align: center;
+  transition: opacity .2s, transform .2s;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.toast-success { background: var(--green-dark); }
+#toast.toast-error { background: var(--red); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+
+<body>
+<!-- HUB-HOME-BUTTON:start -->
+<style>
+#hubHomeBtn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:#00843D;color:#fff!important;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#hubHomeBtn:active{opacity:.8}
+@media print{#hubHomeBtn{display:none!important}}
+</style>
+<a id="hubHomeBtn" href="index.html" aria-label="Về trang chủ">🏠 <span>Trang chủ</span></a>
+<script>
+(function(){
+  var b=document.getElementById('hubHomeBtn'); if(!b) return;
+  var KEY='hubHomeBtnPos', sx,sy,ox,oy,moved=false,drag=false;
+  function clamp(x,y){
+    var w=b.offsetWidth,h=b.offsetHeight;
+    return [Math.min(Math.max(4,x),window.innerWidth-w-4), Math.min(Math.max(4,y),window.innerHeight-h-4)];
+  }
+  function place(x,y){ var c=clamp(x,y); b.style.left=c[0]+'px'; b.style.top=c[1]+'px'; b.style.bottom='auto'; }
+  try{ var p=JSON.parse(localStorage.getItem(KEY)||'null'); if(p) place(p.x,p.y); }catch(e){}
+  b.addEventListener('pointerdown',function(e){
+    var r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; drag=true;
+    try{ b.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  b.addEventListener('pointermove',function(e){
+    if(!drag) return;
+    var dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!moved && Math.abs(dx)+Math.abs(dy)<8) return;
+    moved=true; place(ox+dx,oy+dy);
+  });
+  function end(){
+    if(!drag) return; drag=false;
+    if(moved){ try{ var r=b.getBoundingClientRect(); localStorage.setItem(KEY,JSON.stringify({x:r.left,y:r.top})); }catch(e){} }
+  }
+  b.addEventListener('pointerup',end);
+  b.addEventListener('pointercancel',end);
+  b.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; } });
+  window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); place(r.left,r.top); } });
+})();
+</script>
+<!-- HUB-HOME-BUTTON:end -->
+
+<div class="app">
+
+  <header class="header">
+    <img class="logo" src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven" onerror="this.style.display='none'">
+    <div class="title">
+      <h1>Tag hạn sử dụng</h1>
+      <p>Tra cứu barcode, quản lý &amp; xuất tem A4</p>
+    </div>
+    <button class="icon-btn" onclick="loadData()" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="icon-btn" onclick="confirmDedupe()" title="Chuẩn hoá &amp; gộp món trùng" aria-label="Chuẩn hoá và gộp món trùng">🧹</button>
+  </header>
+
+  <main class="main">
+    <section class="card">
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="searchBox" placeholder="Tìm theo tên món hoặc barcode..." autocomplete="off" oninput="updateView()">
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <select id="categoryFilter" class="sort-select" onchange="updateView()" aria-label="Lọc theo loại">
+          <option value="all">Tất cả loại</option>
+          <option value="Foods">🍱 Foods</option>
+          <option value="Drinks">🥤 Drinks</option>
+          <option value="Khac">📦 Khác</option>
+        </select>
+      </div>
+      <div class="toolbar-row">
+        <select id="sortSelect" class="sort-select" onchange="updateView()" aria-label="Sắp xếp">
+          <option value="barcode_asc">Barcode: nhỏ → lớn</option>
+          <option value="barcode_desc">Barcode: lớn → nhỏ</option>
+          <option value="missing_first">Thiếu barcode lên đầu</option>
+          <option value="name_asc">Tên món: A → Z</option>
+          <option value="sheet">Thứ tự trên Sheet</option>
+        </select>
+      </div>
+      <button id="btnPrint" class="btn btn-print" onclick="generatePDF_A4()">🖨️ Xuất bản in giấy A4 (mở bao bì 6h sáng mai)</button>
+    </section>
+
+    <div id="loadingText" class="loading">Đang tải dữ liệu hệ thống...</div>
+    <div id="emptyHint" class="empty-hint">Không có sản phẩm nào phù hợp.</div>
+
+    <div class="list-meta" id="listMeta" style="display:none;">
+      <span id="listCount">0 sản phẩm</span>
+      <span id="missingInfo"></span>
+    </div>
+
+    <div id="itemList"></div>
+  </main>
+</div>
+
+<button class="fab" onclick="openAddModal()" title="Thêm sản phẩm mới" aria-label="Thêm sản phẩm mới">+</button>
+
+<!-- Thêm / sửa -->
+<div id="modalOverlay" class="sheet-overlay">
+  <div class="sheet-box" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="modal-header">
+      <h2 id="modalTitle">Thêm sản phẩm</h2>
+      <button class="modal-close" onclick="closeModal()" aria-label="Đóng">✕</button>
+    </div>
+    <form id="itemForm" onsubmit="submitItemForm(event)">
+      <div class="field-row">
+        <label for="fieldTenMon">Tên món</label>
+        <input type="text" id="fieldTenMon" required placeholder="VD: Cơm gà xối mỡ">
+      </div>
+      <div class="field-row">
+        <label>Loại sản phẩm</label>
+        <div class="seg" id="categorySeg" role="radiogroup" aria-label="Loại sản phẩm">
+          <button type="button" class="seg-btn" data-cat="Foods" role="radio">🍱 Foods</button>
+          <button type="button" class="seg-btn" data-cat="Drinks" role="radio">🥤 Drinks</button>
+          <button type="button" class="seg-btn" data-cat="Khac" role="radio">📦 Khác</button>
+        </div>
+        <div class="field-hint">Chọn Drinks sẽ tự đặt ngày sản xuất là hôm nay.</div>
+      </div>
+      <div class="field-row">
+        <label for="fieldBarcode">Barcode</label>
+        <input type="text" id="fieldBarcode" inputmode="numeric" placeholder="VD: 8938512345678">
+      </div>
+      <div class="field-row">
+        <label for="fieldNhietDo">Điều kiện bảo quản</label>
+        <select id="fieldNhietDo">
+          <option value="Ambient">Ambient (nhiệt độ thường)</option>
+          <option value="Chiller">Chiller (mát)</option>
+          <option value="Freezer">Freezer (đông lạnh)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label for="fieldHanSuDung">Hạn sử dụng (giờ)</label>
+        <input type="number" id="fieldHanSuDung" min="1" step="1" inputmode="numeric" placeholder="VD: 24">
+        <div class="field-hint">Nhập số giờ. 1 ngày = 24 giờ, 3 ngày = 72 giờ.</div>
+      </div>
+      <div class="field-row">
+        <label for="fieldNgaySanXuat">Ngày sản xuất</label>
+        <input type="date" id="fieldNgaySanXuat">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Huỷ</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">💾 Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Hộp xác nhận dùng chung -->
+<div id="confirmOverlay" class="alert-overlay">
+  <div class="alert-box">
+    <div class="alert-body">
+      <h2 id="confirmTitle">Xác nhận</h2>
+      <p id="confirmMessage"></p>
+    </div>
+    <div class="alert-actions">
+      <button class="alert-btn" onclick="closeOverlay('confirmOverlay')">Huỷ</button>
+      <button class="alert-btn alert-btn-destructive" id="confirmOkBtn">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+    const apiURL = "https://script.google.com/macros/s/AKfycbz2bd0K1BrwnkAaakW2Prhs4NiiMkYByKNjgKRUMCVsV7yR8zwqyXb0pnJb1-HskSkTsA/exec";
+    let allData = [];
+    let currentFilteredData = [];
+    let cachedFontBase64 = null;
+    let editingItem = null;      // null = thêm mới; object = đang sửa
+    let confirmAction = null;
+    let currentCategory = 'Foods';
+    const CAT_LABEL = { Foods: '🍱 Foods', Drinks: '🥤 Drinks', Khac: '📦 Khác' };
+
+    function setCategory(cat, applyDefaultDate) {
+        currentCategory = cat;
+        document.querySelectorAll('#categorySeg .seg-btn').forEach(b => {
+            const on = b.dataset.cat === cat;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        // Drinks -> ngày sản xuất mặc định là hôm nay; Foods/Khác giữ nguyên
+        if (applyDefaultDate && cat === 'Drinks') {
+            document.getElementById('fieldNgaySanXuat').value = localISO(new Date());
+        }
+    }
+
+    window.onload = function () {
+        document.querySelectorAll('#categorySeg .seg-btn').forEach(b => {
+            b.onclick = () => setCategory(b.dataset.cat, true);
+        });
+        document.getElementById('confirmOkBtn').onclick = () => { if (confirmAction) confirmAction(); };
+        document.querySelectorAll('.sheet-overlay, .alert-overlay').forEach(ov => {
+            ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(ov.id); });
+        });
+        loadData();
+    };
+
+    // ---------- CHUẨN HOÁ DỮ LIỆU (dự phòng nếu backend trả dữ liệu cũ) ----------
+    function toStorage(v) {
+        const t = String(v || '').toLowerCase().trim();
+        if (!t) return 'Ambient';
+        if (t.includes('freezer') || t.includes('đông')) return 'Freezer';
+        if (t.includes('chiller') || t.includes('mát') || t.includes('lạnh')) return 'Chiller';
+        return 'Ambient';
+    }
+    function toHours(v) {
+        if (v === '' || v === null || v === undefined) return '';
+        if (typeof v === 'number') return v > 0 ? v : '';
+        const t = String(v).toLowerCase().trim();
+        const m = t.match(/\d+(?:[.,]\d+)?/);
+        if (!m) return '';
+        const n = parseFloat(m[0].replace(',', '.'));
+        if (!(n > 0)) return '';
+        return (t.includes('ngày') || t.includes('day')) ? n * 24 : n;
+    }
+    // Trả về yyyy-MM-dd (đúng định dạng của <input type="date">)
+    function toDateInput(v) {
+        if (!v) return '';
+        const s = String(v).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const dmy = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+        const d = new Date(s);               // dạng ISO có giờ, VD 2026-11-24T17:00:00.000Z
+        if (isNaN(d.getTime())) return '';
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function localISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function formatDateVN(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
+    function nameKey(s) {
+        return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    function toCategory(v) {
+        const t = String(v || '').toLowerCase().trim();
+        if (t.startsWith('food')) return 'Foods';
+        if (t.startsWith('drink')) return 'Drinks';
+        return 'Khac';
+    }
+    function normalizeItem(raw) {
+        return {
+            _row: raw._row,
+            PhanLoai: toCategory(raw.PhanLoai),
+            TenMon: String(raw.TenMon || '').replace(/\s+/g, ' ').trim(),
+            Barcode: String(raw.Barcode === undefined || raw.Barcode === null ? '' : raw.Barcode).replace(/\s+/g, ''),
+            NhietDo: toStorage(raw.NhietDo),
+            HanSuDung: toHours(raw.HanSuDung),
+            NgaySanXuat: toDateInput(raw.NgaySanXuat)
+        };
+    }
+
+    // ---------- TẢI DỮ LIỆU ----------
+    async function loadData() {
+        document.getElementById('loadingText').style.display = 'block';
+        document.getElementById('loadingText').innerText = 'Đang tải dữ liệu hệ thống...';
+        document.getElementById('itemList').style.display = 'none';
+        document.getElementById('emptyHint').style.display = 'none';
+        document.getElementById('listMeta').style.display = 'none';
+        document.getElementById('btnPrint').style.display = 'none';
+        try {
+            const response = await fetch(apiURL);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error('Dữ liệu không hợp lệ');
+            allData = data.map(normalizeItem).filter(i => i.TenMon);
+            document.getElementById('loadingText').style.display = 'none';
+            updateView();
+        } catch (error) {
+            console.error('Lỗi kết nối:', error);
+            document.getElementById('loadingText').innerText = 'Lỗi kết nối database 7-Eleven!';
+        }
+    }
+
+    // ---------- LỌC + SẮP XẾP + RENDER ----------
+    function compareBarcode(a, b) {
+        // Số ngắn đứng trước số dài, cùng độ dài so theo từng chữ số (đúng với mã dài hơn 15 số)
+        if (a.length !== b.length) return a.length - b.length;
+        return a < b ? -1 : a > b ? 1 : 0;
+    }
+    function sortItems(list, mode) {
+        const arr = list.slice();
+        const byName = (x, y) => x.TenMon.localeCompare(y.TenMon, 'vi');
+        if (mode === 'barcode_asc' || mode === 'barcode_desc') {
+            const dir = mode === 'barcode_asc' ? 1 : -1;
+            arr.sort((x, y) => {
+                if (!x.Barcode && !y.Barcode) return byName(x, y);
+                if (!x.Barcode) return 1;                // món thiếu barcode luôn nằm cuối
+                if (!y.Barcode) return -1;
+                return dir * compareBarcode(x.Barcode, y.Barcode) || byName(x, y);
+            });
+        } else if (mode === 'missing_first') {
+            arr.sort((x, y) => (!!x.Barcode - !!y.Barcode) || byName(x, y));
+        } else if (mode === 'name_asc') {
+            arr.sort(byName);
+        } else {
+            arr.sort((x, y) => x._row - y._row);
+        }
+        return arr;
+    }
+
+    function updateView() {
+        const q = document.getElementById('searchBox').value.trim().toLowerCase();
+        const qKey = nameKey(q);
+        const cat = document.getElementById('categoryFilter').value;
+        let filtered = cat === 'all' ? allData : allData.filter(i => i.PhanLoai === cat);
+        if (q) {
+            filtered = filtered.filter(i =>
+                i.TenMon.toLowerCase().includes(q) || (qKey && nameKey(i.TenMon).includes(qKey)) || i.Barcode.includes(q));
+        }
+        currentFilteredData = sortItems(filtered, document.getElementById('sortSelect').value);
+
+        const btnPrint = document.getElementById('btnPrint');
+        const itemList = document.getElementById('itemList');
+        const emptyHint = document.getElementById('emptyHint');
+        const listMeta = document.getElementById('listMeta');
+
+        if (currentFilteredData.length === 0) {
+            itemList.style.display = 'none'; btnPrint.style.display = 'none'; listMeta.style.display = 'none';
+            emptyHint.style.display = 'block';
+            emptyHint.innerText = allData.length ? 'Không có sản phẩm nào phù hợp.' : 'Chưa có sản phẩm nào. Bấm + để thêm.';
+            return;
+        }
+        emptyHint.style.display = 'none';
+        btnPrint.style.display = 'block';
+        listMeta.style.display = 'flex';
+        document.getElementById('listCount').innerText = `${currentFilteredData.length} sản phẩm`;
+        const missing = currentFilteredData.filter(i => !i.Barcode).length;
+        document.getElementById('missingInfo').innerHTML = missing ? `<span style="color:#b3241f">${missing} món thiếu barcode</span>` : '';
+        renderList();
+    }
+
+    function renderList() {
+        const itemList = document.getElementById('itemList');
+        itemList.innerHTML = '';
+        itemList.style.display = 'flex';
+
+        currentFilteredData.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.innerHTML = `
+                <div class="item-card-header">
+                    <div class="food-name">${escapeHtml(item.TenMon)}</div>
+                    <div class="item-actions">
+                        <button class="pill-btn pill-edit" data-idx="${index}">✏️ Sửa</button>
+                        <button class="pill-btn pill-delete" data-idx="${index}">🗑️ Xoá</button>
+                    </div>
+                </div>
+                <div class="barcode-container">
+                    ${item.Barcode ? `<svg id="barcode-${index}" class="barcode-img"></svg>` : '<span class="no-barcode">Chưa có barcode</span>'}
+                </div>
+                <div class="item-meta">
+                    <span class="badge badge-cat">${CAT_LABEL[item.PhanLoai] || CAT_LABEL.Khac}</span>
+                    <span class="badge badge-store">❄️ ${escapeHtml(item.NhietDo)}</span>
+                    ${item.HanSuDung ? `<span class="badge badge-expiry">⏱ HSD ${item.HanSuDung} giờ</span>` : '<span class="badge badge-missing">Chưa có HSD</span>'}
+                    ${item.NgaySanXuat ? `<span class="badge">📅 NSX ${formatDateVN(item.NgaySanXuat)}</span>` : '<span class="badge badge-missing">Chưa có NSX</span>'}
+                </div>`;
+            itemList.appendChild(card);
+        });
+
+        itemList.querySelectorAll('.pill-edit').forEach(b => b.onclick = () => openEditModal(currentFilteredData[b.dataset.idx]));
+        itemList.querySelectorAll('.pill-delete').forEach(b => b.onclick = () => confirmDelete(currentFilteredData[b.dataset.idx]));
+
+        currentFilteredData.forEach((item, index) => {
+            if (!item.Barcode) return;
+            try {
+                JsBarcode(`#barcode-${index}`, item.Barcode, { format: 'CODE128', lineColor: '#000', width: 1.5, height: 45, displayValue: true });
+            } catch (err) { console.error('Lỗi tạo mã vạch:', item.TenMon, err); }
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    // ---------- THÊM / SỬA ----------
+    function openAddModal() {
+        editingItem = null;
+        document.getElementById('modalTitle').innerText = 'Thêm sản phẩm mới';
+        document.getElementById('itemForm').reset();
+        document.getElementById('fieldNhietDo').value = 'Ambient';
+        document.getElementById('fieldNgaySanXuat').value = localISO(new Date());
+        setCategory('Foods', false);
+        openOverlay('modalOverlay');
+    }
+
+    function openEditModal(item) {
+        editingItem = item;
+        document.getElementById('modalTitle').innerText = 'Chỉnh sửa sản phẩm';
+        document.getElementById('fieldTenMon').value = item.TenMon;
+        document.getElementById('fieldBarcode').value = item.Barcode;
+        document.getElementById('fieldNhietDo').value = item.NhietDo;
+        document.getElementById('fieldHanSuDung').value = item.HanSuDung;
+        document.getElementById('fieldNgaySanXuat').value = item.NgaySanXuat;
+        setCategory(item.PhanLoai, false);
+        openOverlay('modalOverlay');
+    }
+
+    function closeModal() { closeOverlay('modalOverlay'); }
+
+    async function submitItemForm(e) {
+        e.preventDefault();
+        const item = {
+            TenMon: document.getElementById('fieldTenMon').value.replace(/\s+/g, ' ').trim(),
+            PhanLoai: currentCategory,
+            Barcode: document.getElementById('fieldBarcode').value.replace(/\s+/g, ''),
+            NhietDo: document.getElementById('fieldNhietDo').value,
+            HanSuDung: document.getElementById('fieldHanSuDung').value.trim(),
+            NgaySanXuat: document.getElementById('fieldNgaySanXuat').value
+        };
+        if (!item.TenMon) { showToast('⚠️ Vui lòng nhập tên món', 'error'); return; }
+
+        const dup = allData.find(i => i !== editingItem && nameKey(i.TenMon) === nameKey(item.TenMon) && i.Barcode === item.Barcode);
+        if (dup) { showToast('⚠️ Món này (cùng tên và barcode) đã có, hãy sửa món cũ', 'error'); return; }
+
+        const saveBtn = document.getElementById('saveBtn');
+        const originalText = saveBtn.innerText;
+        saveBtn.disabled = true;
+        saveBtn.innerText = '⏳ Đang lưu...';
+        const isEdit = !!editingItem;
+        const payload = isEdit
+            ? { action: 'update', row: editingItem._row, expectTenMon: editingItem.TenMon, item }
+            : { action: 'add', item };
+        try {
+            await postToAPI(payload);
+            closeModal();
+            showToast(isEdit ? '✅ Đã cập nhật sản phẩm' : '✅ Đã thêm sản phẩm mới', 'success');
+            await loadData();
+        } catch (err) {
+            showToast('⚠️ Lỗi: ' + err.message, 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerText = originalText;
+        }
+    }
+
+    // ---------- XOÁ ----------
+    function confirmDelete(item) {
+        askConfirm('Xác nhận xoá', `Bạn có chắc muốn xoá "${item.TenMon}" khỏi danh sách?`, 'Xoá', async () => {
+            try {
+                await postToAPI({ action: 'delete', row: item._row, expectTenMon: item.TenMon });
+                closeOverlay('confirmOverlay');
+                showToast('✅ Đã xoá sản phẩm', 'success');
+                await loadData();
+            } catch (err) {
+                closeOverlay('confirmOverlay');
+                showToast('⚠️ Lỗi: ' + err.message, 'error');
+            }
+        });
+    }
+
+    // ---------- GỘP MÓN TRÙNG ----------
+    function confirmDedupe() {
+        askConfirm('Gộp món trùng',
+            'Chuẩn hoá toàn bộ dữ liệu và gộp các món trùng tên + barcode thành 1 dòng. Hệ thống tự tạo bản backup trên Sheet trước khi gộp.',
+            'Gộp ngay', async () => {
+                const btn = document.getElementById('confirmOkBtn');
+                btn.disabled = true; btn.innerText = 'Đang gộp...';
+                try {
+                    const r = await postToAPI({ action: 'dedupe' });
+                    closeOverlay('confirmOverlay');
+                    showToast(`✅ ${r.before} → ${r.after} dòng (gộp ${r.merged}). Backup: ${r.backup}`, 'success');
+                    await loadData();
+                } catch (err) {
+                    closeOverlay('confirmOverlay');
+                    showToast('⚠️ Lỗi: ' + err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+    }
+
+    function askConfirm(title, message, okLabel, onOk) {
+        document.getElementById('confirmTitle').innerText = title;
+        document.getElementById('confirmMessage').innerText = message;
+        const btn = document.getElementById('confirmOkBtn');
+        btn.innerText = okLabel; btn.disabled = false;
+        confirmAction = onOk;
+        openOverlay('confirmOverlay');
+    }
+
+    // ---------- API ----------
+    async function postToAPI(payload) {
+        const res = await fetch(apiURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'Lỗi không xác định từ máy chủ');
+        return data;
+    }
+
+    // ---------- OVERLAY / TOAST ----------
+    function openOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.add('open');
+        requestAnimationFrame(() => el.classList.add('show'));
+    }
+    function closeOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('show');
+        setTimeout(() => el.classList.remove('open'), 300);
+    }
+    let toastTimer = null;
+    function showToast(message, type) {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.className = '';
+        toast.classList.add('show', type === 'error' ? 'toast-error' : 'toast-success');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    // ---------- PDF A4 ----------
+    function parseDateTime(date) {
+        const d = String(date.getDate()).padStart(2, '0');
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const y = date.getFullYear();
+        let hours = date.getHours();
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        return { dateStr: `${d}/${m}/${y}`, timeStr: `${String(hours).padStart(2, '0')}:${minutes}`, ampm };
+    }
+
+    function calculateExpiry(openDate, hours) {
+        const h = Number(hours);
+        if (!h || h <= 0) return null;
+        return new Date(openDate.getTime() + h * 60 * 60 * 1000);
+    }
+
+    async function generatePDF_A4() {
+        if (currentFilteredData.length === 0) return;
+        const btnPrint = document.getElementById('btnPrint');
+        const originalBtnText = btnPrint.innerText;
+        btnPrint.innerText = '⏳ Đang đồng bộ cấu hình font chữ...';
+        btnPrint.disabled = true;
+
+        try {
+            if (!cachedFontBase64) {
+                const response = await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.66/fonts/Roboto/Roboto-Regular.ttf');
+                if (!response.ok) throw new Error('Không thể kết nối máy chủ font');
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+                cachedFontBase64 = window.btoa(binary);
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            doc.addFileToVFS('Roboto-Regular.ttf', cachedFontBase64);
+            doc.addFont('Roboto-Regular.ttf', 'RobotoCustom', 'normal');
+            doc.addFont('Roboto-Regular.ttf', 'RobotoCustom', 'bold');
+            doc.setFont('RobotoCustom', 'normal');
+
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(6, 0, 0, 0);
+            const openTimeInfo = parseDateTime(tomorrow);
+
+            const tagWidth = 50, tagHeight = 30, startX = 5, startY = 10, maxCols = 4, maxRows = 9;
+            const tagsPerPage = maxCols * maxRows;
+
+            currentFilteredData.forEach((item, index) => {
+                if (index > 0 && index % tagsPerPage === 0) doc.addPage();
+                const pageIndex = index % tagsPerPage;
+                const x = startX + (pageIndex % maxCols) * tagWidth;
+                const y = startY + Math.floor(pageIndex / maxCols) * tagHeight;
+                const splitX = x + 32;
+
+                doc.setDrawColor(120); doc.setLineWidth(0.3);
+                doc.rect(x, y, tagWidth, tagHeight);
+                doc.line(splitX, y, splitX, y + tagHeight);
+                doc.line(x, y + 9, splitX, y + 9);
+                doc.line(x, y + 19, splitX, y + 19);
+                doc.setTextColor(0, 0, 0);
+
+                doc.setFontSize(5.5); doc.text('SẢN PHẨM:', x + 1.5, y + 3.2);
+                doc.setFontSize(6.5);
+                let name = (item.TenMon || 'SẢN PHẨM').toUpperCase();
+                if (name.length > 22) name = name.substring(0, 20) + '..';
+                doc.text(name, x + 1.5, y + 5.8);
+                doc.setFontSize(5); doc.text('HSD TRÊN BAO BÌ:', x + 1.5, y + 8.2);
+
+                doc.setFontSize(5.2); doc.text('THỜI GIAN: RÃ ĐÔNG/ MỞ BAO BÌ', x + 1.5, y + 12);
+                doc.setFontSize(5);
+                doc.text(`NGÀY: ${openTimeInfo.dateStr}`, x + 1.5, y + 15);
+                doc.text(`GIỜ:  ${openTimeInfo.timeStr}`, x + 1.5, y + 18);
+                doc.rect(splitX - 6.5, y + 13.5, 1.8, 1.8); doc.setFontSize(4.5); doc.text('AM', splitX - 4, y + 15);
+                doc.rect(splitX - 6.5, y + 16.5, 1.8, 1.8); doc.text('PM', splitX - 4, y + 18);
+                doc.setFontSize(5);
+                doc.text('X', splitX - 6.2, openTimeInfo.ampm === 'AM' ? y + 14.9 : y + 17.9);
+
+                doc.setFontSize(5.5); doc.text('THỜI HẠN HỦY', x + 1.5, y + 22.2);
+                const expiryDate = calculateExpiry(tomorrow, item.HanSuDung);
+                doc.setFontSize(5);
+                if (expiryDate) {
+                    const e = parseDateTime(expiryDate);
+                    doc.text(`NGÀY: ${e.dateStr}`, x + 1.5, y + 25.5);
+                    doc.text(`GIỜ:  ${e.timeStr}`, x + 1.5, y + 28.5);
+                    doc.rect(splitX - 6.5, y + 23.8, 1.8, 1.8); doc.setFontSize(4.5); doc.text('AM', splitX - 4, y + 25.3);
+                    doc.rect(splitX - 6.5, y + 26.8, 1.8, 1.8); doc.text('PM', splitX - 4, y + 28.3);
+                    doc.setFontSize(5);
+                    doc.text('X', splitX - 6.2, e.ampm === 'AM' ? y + 25.2 : y + 28.2);
+                } else {
+                    doc.text('NGÀY: ....................', x + 1.5, y + 25.5);
+                    doc.text('GIỜ:  ....................', x + 1.5, y + 28.5);
+                    doc.rect(splitX - 6.5, y + 23.8, 1.8, 1.8); doc.setFontSize(4.5); doc.text('AM', splitX - 4, y + 25.3);
+                    doc.rect(splitX - 6.5, y + 26.8, 1.8, 1.8); doc.text('PM', splitX - 4, y + 28.3);
+                }
+
+                doc.setFontSize(5.5);
+                doc.text('ĐK Bảo', splitX + 2, y + 3.5);
+                doc.text('Quản:', splitX + 2, y + 5.8);
+                doc.setFontSize(4.8);
+                doc.rect(splitX + 2, y + 8.5, 1.8, 1.8); doc.text('Freezer', splitX + 4.8, y + 10);
+                doc.rect(splitX + 2, y + 11.5, 1.8, 1.8); doc.text('Chiller', splitX + 4.8, y + 13);
+                doc.rect(splitX + 2, y + 14.5, 1.8, 1.8); doc.text('Ambient', splitX + 4.8, y + 16);
+                doc.setFontSize(5);
+                const markY = item.NhietDo === 'Freezer' ? 9.9 : item.NhietDo === 'Chiller' ? 12.9 : 15.9;
+                doc.text('X', splitX + 2.2, y + markY);
+
+                doc.setFontSize(5.5); doc.text('Nhân Viên:', splitX + 2, y + 21);
+                doc.setFontSize(6.5); doc.setFont('RobotoCustom', 'bold');
+                doc.text('HUY', splitX + 2, y + 25);
+                doc.setFont('RobotoCustom', 'normal');
+                if (item.NgaySanXuat) {
+                    doc.setFontSize(4.2);
+                    doc.text(`NSX: ${formatDateVN(item.NgaySanXuat)}`, splitX + 2, y + 28.6);
+                }
+            });
+
+            doc.save('Form_In_A4_7Eleven.pdf');
+        } catch (error) {
+            console.error('Lỗi xuất PDF:', error);
+            alert('Đã xảy ra lỗi khi tạo file PDF. Vui lòng thử lại!');
+        } finally {
+            btnPrint.innerText = originalBtnText;
+            btnPrint.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
