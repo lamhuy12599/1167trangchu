@@ -1235,7 +1235,7 @@
     let reportLoading = false;
     let reportSortDir = 'asc';
     let reportLoadedAt = '';
-    const PURGE_AFTER_DAYS = 3;   // giữ dòng trong báo cáo đến 3 ngày sau ngày hết date rồi mới xóa (khớp backend)
+    const PURGE_AFTER_DAYS = 2;   // giữ dòng trong báo cáo đến 2 ngày sau ngày phải rút rồi mới xóa (khớp backend)
 
     function setReportStatus_(text, cls) {
         const el = $('reportStatus');
@@ -1348,14 +1348,21 @@
             const d = r.daysLeft;
             let cdText = '-', cdCls = 'cd-na';
             const e = r.expiryDaysLeft;
-            if (e != null && e < 0) {
-                // Đã hết date: vẫn giữ trong báo cáo thêm PURGE_AFTER_DAYS ngày rồi mới tự xóa
+            if (d != null) {
+                if (d < 0) {
+                    // Đã quá ngày rút: vẫn giữ trong báo cáo thêm PURGE_AFTER_DAYS ngày rồi mới tự xóa
+                    const left = PURGE_AFTER_DAYS + 1 + d;
+                    cdText = `Quá ngày rút ${-d} ngày · ` + (left <= 1 ? 'xóa ngày mai' : `xóa sau ${left} ngày`);
+                    cdCls = 'cd-red';
+                } else {
+                    cdText = d === 0 ? 'Hôm nay phải rút' : `Còn ${d} ngày`;
+                    cdCls = d <= 1 ? 'cd-red' : (d <= 3 ? 'cd-orange' : 'cd-green');
+                }
+            } else if (e != null && e < 0) {
+                // Không có ngày phải rút: tính theo ngày hết date
                 const left = PURGE_AFTER_DAYS + 1 + e;
                 cdText = `Hết date ${-e} ngày · ` + (left <= 1 ? 'xóa ngày mai' : `xóa sau ${left} ngày`);
                 cdCls = 'cd-red';
-            } else if (d != null) {
-                cdText = d < 0 ? 'Quá ngày rút' : (d === 0 ? 'Hôm nay phải rút' : `Còn ${d} ngày`);
-                cdCls = d <= 1 ? 'cd-red' : (d <= 3 ? 'cd-orange' : 'cd-green');
             }
             const due = (r.pullDaysLeft != null && r.pullDaysLeft <= 0) ? ' class="due"' : '';
             return `
