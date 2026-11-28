@@ -612,7 +612,7 @@
 
         <div class="upload-box">
             <h4>Cập nhật Return Policy</h4>
-            <p>Tải lên file Excel chính sách đổi trả. Trang tự tìm sheet <b>Return Policy</b>, đọc các cột <b>Product Name</b>, <b>Requirement</b> (và <b>Product ID</b> nếu có). Backend tự đối chiếu với danh mục sản phẩm để gán chính sách đổi trả.</p>
+            <p>Tải lên file Excel chính sách đổi trả. Trang tự tìm sheet <b>Return Policy</b>, đọc các cột <b>Product Name</b>, <b>Requirement</b> (và <b>Product ID</b> nếu có). Mỗi lần tải sẽ <b>thay toàn bộ</b> chính sách cũ. Backend tự đối chiếu với danh mục sản phẩm để gán chính sách đổi trả.</p>
             <input type="file" id="policyFileInput" accept=".xlsx,.xls" class="hidden">
             <button id="btnPolicy" class="btn btn-violet btn-block" onclick="document.getElementById('policyFileInput').click()">🔄 TẢI FILE RETURN POLICY</button>
             <div id="policyProgress" class="progress hidden"></div>
@@ -1469,12 +1469,15 @@
                     const NAME = ["productname", "tensanpham", "tensp", "shortname"];
                     const REQ = ["requirement", "yeucau", "dieukien"];
                     const ID = ["productid", "masp", "masanpham"];
-                    let hRow = -1, cName = -1, cReq = -1, cId = -1;
+                    let hRow = -1, cName = -1, cReq = -1, cId = -1, cDl = -1, cCd = -1;
                     for (let i = 0; i < Math.min(aoa.length, 30); i++) {
                         const norm = aoa[i].map(normalizeKeyLoose_);
                         const n = norm.findIndex(x => NAME.includes(x));
                         const r = norm.findIndex(x => REQ.includes(x));
-                        if (n !== -1 && r !== -1) { hRow = i; cName = n; cReq = r; cId = norm.findIndex(x => ID.includes(x)); break; }
+                        if (n !== -1 && r !== -1) { hRow = i; cName = n; cReq = r; cId = norm.findIndex(x => ID.includes(x));
+                            cDl = norm.findIndex(x => x.includes('thoihan') || x.includes('deadline'));
+                            cCd = norm.findIndex(x => x.includes('dieukien') && x !== 'dieukien');
+                            break; }
                     }
                     if (hRow === -1) {
                         reject(new Error(`Không tìm thấy hàng tiêu đề có cột Product Name và Requirement trong sheet "${String(target).trim()}".`));
@@ -1489,7 +1492,10 @@
                         if (!name || !requirement) continue;
                         if (normalizeKeyLoose_(name) === 'na') continue; // dòng lỗi công thức #N/A
                         const productId = cId === -1 ? '' : String(r[cId] || '').trim().replace(/\.0+$/, '').replace(/\D/g, '');
-                        rows.push({ name, requirement, productId });
+                        const cleanX = v => { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return t === '0' ? '' : t; };
+                        const deadline = cDl === -1 ? '' : cleanX(r[cDl]);
+                        const condition = cCd === -1 ? '' : cleanX(r[cCd]);
+                        rows.push({ name, requirement, productId, deadline, condition });
                     }
                     resolve({ rows, sheetName: String(target).trim() });
                 } catch (e) {
@@ -1512,12 +1518,15 @@
             const { rows, sheetName } = await readPolicyRows_(file);
             if (!rows.length) throw new Error(`Sheet "${sheetName}" không có dòng nào có đủ Product Name và Requirement.`);
 
-            showProgress_('policyProgress', `⏳ Đang gửi ${rows.length} dòng chính sách (sheet "${sheetName}") lên backend...`, "info");
-            const res = await postJSON_({ action: "import_policy", rows });
+            if (!confirm(`Thay TOÀN BỘ chính sách đổi trả bằng file này (${rows.length} dòng)?\n\nChính sách cũ sẽ bị xóa. Sản phẩm không có trong file sẽ không còn chính sách return.`)) {
+                showProgress_('policyProgress', "Đã hủy, chưa thay đổi gì.", "info");
+                return;
+            }
+            showProgress_('policyProgress', `⏳ Đang thay toàn bộ bằng ${rows.length} dòng chính sách (sheet "${sheetName}") trên backend...`, "info");
+            const res = await postJSON_({ action: "import_policy", rows, replace: true });
             if (!(res && res.success)) throw new Error((res && (res.error || res.message)) || "Cập nhật thất bại.");
-            let msg = `✅ Đã lưu ${res.total} chính sách (mới ${res.added} · cập nhật ${res.updated}`;
-            if (res.duplicates) msg += ` · bỏ ${res.duplicates} dòng trùng`;
-            msg += ")";
+            let msg = `✅ Đã thay toàn bộ: trước đó ${res.previous || 0} dòng, nay ${res.total} chính sách`;
+            if (res.duplicates) msg += ` (bỏ ${res.duplicates} dòng trùng)`;
             if (res.products) msg += ` · khớp ${res.matched}/${res.products} sản phẩm trong danh mục`;
             showProgress_('policyProgress', msg, "success");
             fetchMasterData();

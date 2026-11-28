@@ -390,7 +390,7 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
 
     <div class="import-box">
       <h3>Chính sách đổi trả</h3>
-      <p>File Excel có các cột Product Name, Requirement và Product ID (nếu có), có thể kèm \"Thời hạn cho NCC đến Return hoặc Exchange\" và \"Điều kiện để Return\". Khớp theo Product ID trước, không có thì khớp theo tên.</p>
+      <p>File Excel có các cột Product Name, Requirement và Product ID (nếu có), có thể kèm \"Thời hạn cho NCC đến Return hoặc Exchange\" và \"Điều kiện để Return\". Mỗi lần tải sẽ THAY TOÀN BỘ chính sách cũ. Khớp theo Product ID trước, không có thì khớp theo tên.</p>
       <input type="file" id="filePolicy" accept=".xlsx,.xls" hidden>
       <button class="btn btn-purple btn-block" id="btnPolicy" onclick="document.getElementById('filePolicy').click()">Tải file đổi trả lên</button>
       <div class="progress" id="progPolicy"></div>
@@ -1003,10 +1003,15 @@ async function importPolicy(file) {
     })).filter(r => (r.name || r.productId) && r.requirement);
     if (!rows.length) throw new Error("Không có dòng nào có Product Name và Requirement.");
 
-    progress("progPolicy", `Đang cập nhật ${rows.length} dòng đổi trả…`, "info");
-    const res = await post({ action: "import_policy", rows: rows });
+    if (!confirm(`Thay TOÀN BỘ chính sách đổi trả bằng file này (${rows.length} dòng)?\n\nChính sách cũ sẽ bị xóa. Sản phẩm không có trong file sẽ không còn chính sách return.`)) {
+      progress("progPolicy", "Đã hủy, chưa thay đổi gì.", "info");
+      btn.disabled = false;
+      return;
+    }
+    progress("progPolicy", `Đang thay toàn bộ bằng ${rows.length} dòng đổi trả…`, "info");
+    const res = await post({ action: "import_policy", rows: rows, replace: true });
     if (!res || !res.success) throw new Error((res && (res.error || res.message)) || "Cập nhật thất bại.");
-    let msg = `Xong: thêm ${res.added}, cập nhật ${res.updated}`;
+    let msg = `Xong: đã thay toàn bộ (trước đó ${res.previous || 0} dòng, nay ${res.total} dòng)`;
     if (res.duplicates) msg += `, trùng ${res.duplicates}`;
     if (res.products) msg += `. Khớp ${res.matched}/${res.products} sản phẩm trong danh mục`;
     progress("progPolicy", msg + ".", "success");
