@@ -240,6 +240,23 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ---------- Nút quét nhanh ---------- */
+.fab-scan {
+  position: fixed; left: 50%; z-index: 90;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  height: 56px; padding: 0 26px; border: 0; border-radius: 999px;
+  background: var(--orange); color: #fff;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 22px rgba(243,112,33,.45);
+  touch-action: manipulation; transition: background .15s, transform .1s;
+}
+.fab-scan svg { width: 24px; height: 24px; flex: none; }
+.fab-scan:active { transform: translateX(-50%) scale(.96); background: var(--orange-dark); }
+.app { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; }
+.toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
@@ -397,6 +414,11 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
     </div>
   </div>
 </div>
+
+<button class="fab-scan" id="fabScan" onclick="quickScan()" aria-label="Quét nhanh">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+  Quét nhanh
+</button>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -890,6 +912,19 @@ async function toggleScan() {
     setScanUi(false);
     toast("Không mở được camera. Hãy cấp quyền camera và mở trang bằng HTTPS.");
   }
+}
+
+// Quét nhanh: xóa thông tin cũ, lên đầu trang rồi bật camera ngay
+async function quickScan() {
+  closeSettings();
+  await stopScan();
+  $("barcodeInput").value = "";
+  $("nameInput").value = "";
+  $("result").classList.remove("show");
+  closeSuggest();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await toggleScan();
 }
 
 /* ================= Cài đặt + nhập Excel ================= */
