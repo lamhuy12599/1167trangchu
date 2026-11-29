@@ -548,6 +548,10 @@
                     <input type="date" id="reportDate" class="input" oninput="renderReport()">
                 </div>
                 <div class="f">
+                    <label for="reportMonth">Hoặc chọn cả 1 tháng</label>
+                    <input type="month" id="reportMonth" class="input" oninput="renderReport()">
+                </div>
+                <div class="f">
                     <label for="reportEmp">Lọc theo nhân viên</label>
                     <select id="reportEmp" class="input" onchange="renderReport()"><option value="">Tất cả nhân viên</option></select>
                 </div>
@@ -1309,6 +1313,7 @@
     function resetReportFilter() {
         $('reportFilter').value = 'all';
         $('reportDate').value = '';
+        $('reportMonth').value = '';
         $('reportEmp').value = '';
         $('reportArea').value = '';
         renderReport();
@@ -1319,13 +1324,14 @@
     }
 
     function renderReport() {
-        const sel = $('reportFilter').value, day = $('reportDate').value;
+        const sel = $('reportFilter').value, day = $('reportDate').value, month = $('reportMonth').value;
         const emp = $('reportEmp').value, area = $('reportArea').value;
         let rows = reportRows.filter(r => {
             const rEmp = String(r.employeeName || '').trim(), rArea = String(r.area || '').trim();
             if (emp && (emp === NO_AREA ? rEmp : rEmp !== emp)) return false;
             if (area && (area === NO_AREA ? rArea : rArea !== area)) return false;
             if (day) return r.pullISO === day;
+            if (month) return String(r.pullISO || '').slice(0, 7) === month;
             if (r.pullDaysLeft == null) return sel === 'all';
             if (sel === 'due') return r.pullDaysLeft <= 0;
             if (sel === '3') return r.pullDaysLeft <= 3;
@@ -1340,7 +1346,7 @@
         $('reportSortIcon').textContent = reportSortDir === 'asc' ? '▲' : '▼';
 
         const dueCount = rows.filter(r => r.pullDaysLeft != null && r.pullDaysLeft <= 0).length;
-        const filterTxt = (emp ? ` · NV: ${emp === NO_AREA ? '(chưa ghi)' : emp}` : '') + (area ? ` · Khu vực: ${area === NO_AREA ? '(chưa ghi)' : area}` : '');
+        const filterTxt = (month && !day ? ` · Tháng: ${month.slice(5)}/${month.slice(0, 4)}` : '') + (emp ? ` · NV: ${emp === NO_AREA ? '(chưa ghi)' : emp}` : '') + (area ? ` · Khu vực: ${area === NO_AREA ? '(chưa ghi)' : area}` : '');
         $('reportSummary').textContent = `Hiển thị ${rows.length}/${reportRows.length} dòng · ${dueCount} dòng phải rút hôm nay` + filterTxt + (reportLoadedAt ? ` · Dữ liệu lúc ${reportLoadedAt}` : '');
         $('reportEmpty').classList.toggle('hidden', rows.length > 0);
 
