@@ -1,4 +1,37 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>7-Eleven · Công thức pha chế</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Hệ thống nội bộ | Tra cứu công thức</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>
+/* ===== Topbar dùng chung (giống index.html) ===== */
+.hub-topbar{background:#0f1a15;color:#fff;border-radius:16px;padding:14px 16px;margin:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:inset 0 3px 0 #00843D;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;text-align:left}
+.hub-topbar *{box-sizing:border-box}
+.hub-topbar.hub-sticky{position:sticky;top:max(8px,env(safe-area-inset-top,0px));z-index:60}
+.hub-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.hub-logo{display:block;flex-shrink:0;line-height:0;border-radius:12px}
+.hub-logo img{width:48px;height:48px;border-radius:12px;background:#fff;padding:2px;object-fit:cover;display:block}
+.hub-logo:active{opacity:.8}
+.hub-brand h1{margin:0;font-family:inherit;font-size:17px;font-weight:700;letter-spacing:0;color:#fff}
+.hub-brand h1 .sep{color:#EE2E24}
+.hub-brand h1 .accent{color:#34d399}
+.hub-brand p{margin:2px 0 0;color:#a1a1aa;font-size:12px}
+.hub-actions{display:flex;gap:8px;flex-shrink:0}
+.hub-btn{border:0;border-radius:10px;padding:9px 14px;min-height:40px;font:inherit;font-weight:600;color:#d1fae5;background:rgba(255,255,255,.14);cursor:pointer;touch-action:manipulation}
+.hub-btn:active{opacity:.8}
+@media print{.hub-topbar{display:none!important}}
+@media screen and (max-width:767px){
+ .hub-topbar{padding:10px 12px;border-radius:14px;margin:10px}
+ .hub-logo img{width:40px;height:40px}
+ .hub-brand h1{font-size:14px;line-height:1.25}
+ .hub-brand h1 .sep{display:none}
+ .hub-brand h1 .accent{display:block;font-size:12px}
+ .hub-brand p{display:none}
+ .hub-btn .lbl{display:none}
+ .hub-btn{min-height:44px}
+}
+
+/* ===== Đồng bộ giao diện với index.html ===== */
+html,body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3,h4{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0}
+.hero h1,#home h1{font-weight:800}
+
+
 :root{--bg:#faf5ee;--panel:#fff;--fg:#2b1d12;--fg2:#6a5644;--line:#ead9c6;--accent:#97663b;--accent2:#c08a4d;--deep:#4a2c17;
 --red:#d62020;--orange:#f66e22;--green:#09734f;--cardbg:#fff;--shadow:0 10px 16px rgba(80,45,15,.22);
 --herobg:radial-gradient(90% 80% at 12% 0%,#f3e3cc,transparent 62%),radial-gradient(80% 70% at 95% 10%,#d9efe4,transparent 60%),#faf5ee;
@@ -229,44 +262,14 @@ body:not(.home-mode) #home{display:none}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hrow .a-btn{flex:none;padding:7px 12px;font-size:12.5px}
 </style></head><body class="home-mode">
-<!-- HUB-HOME-BUTTON:start -->
-<style>
-#hubHomeBtn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:#00843D;color:#fff!important;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#hubHomeBtn:active{opacity:.8}
-@media print{#hubHomeBtn{display:none!important}}
-</style>
-<a id="hubHomeBtn" href="index.html" aria-label="Về trang chủ">🏠 <span>Trang chủ</span></a>
-<script>
-(function(){
-  var b=document.getElementById('hubHomeBtn'); if(!b) return;
-  var KEY='hubHomeBtnPos', sx,sy,ox,oy,moved=false,drag=false;
-  function clamp(x,y){
-    var w=b.offsetWidth,h=b.offsetHeight;
-    return [Math.min(Math.max(4,x),window.innerWidth-w-4), Math.min(Math.max(4,y),window.innerHeight-h-4)];
-  }
-  function place(x,y){ var c=clamp(x,y); b.style.left=c[0]+'px'; b.style.top=c[1]+'px'; b.style.bottom='auto'; }
-  try{ var p=JSON.parse(localStorage.getItem(KEY)||'null'); if(p) place(p.x,p.y); }catch(e){}
-  b.addEventListener('pointerdown',function(e){
-    var r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; drag=true;
-    try{ b.setPointerCapture(e.pointerId); }catch(_){}
-  });
-  b.addEventListener('pointermove',function(e){
-    if(!drag) return;
-    var dx=e.clientX-sx, dy=e.clientY-sy;
-    if(!moved && Math.abs(dx)+Math.abs(dy)<8) return;
-    moved=true; place(ox+dx,oy+dy);
-  });
-  function end(){
-    if(!drag) return; drag=false;
-    if(moved){ try{ var r=b.getBoundingClientRect(); localStorage.setItem(KEY,JSON.stringify({x:r.left,y:r.top})); }catch(e){} }
-  }
-  b.addEventListener('pointerup',end);
-  b.addEventListener('pointercancel',end);
-  b.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; } });
-  window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); place(r.left,r.top); } });
-})();
-</script>
-<!-- HUB-HOME-BUTTON:end -->
+<header class="hub-topbar">
+  <div class="hub-brand">
+    <a class="hub-logo" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven - về trang chủ" width="48" height="48"></a>
+    <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Tra cứu công thức</span></h1><p>Hỗ trợ tra cứu công thức nhanh</p></div>
+  </div>
+  <div class="hub-actions"></div>
+</header>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="lg7s"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z"/><path d="M56.3 157.4H102.4V203.4H56.3Z"/><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g><g id="lg7"><use href="#lg7s" fill="none" stroke="#6f55a0" stroke-opacity=".7" stroke-width="2.2" stroke-linejoin="round"/><use href="#lg7s" fill="#ece6f7" fill-opacity=".99"/><circle cx="116.5" cy="162.5" r="4.3" fill="#ece6f7" stroke="#6f55a0" stroke-opacity=".7" stroke-width="1"/><text x="116.5" y="164.7" font-size="5.8" font-weight="700" text-anchor="middle" font-family="Arial,sans-serif" fill="#6f55a0" fill-opacity=".85">R</text></g></defs></svg><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="clg7s"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z"/><path d="M56.3 157.4H102.4V203.4H56.3Z"/><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g><g id="clgc"><use href="#clg7s" fill="none" stroke="#4a2c1c" stroke-opacity=".42" stroke-width="2.4" stroke-linejoin="round"/><use href="#clg7s" fill="#fff" fill-opacity=".95"/><circle cx="116.5" cy="162.5" r="4.3" fill="#fff" fill-opacity=".95" stroke="#4a2c1c" stroke-opacity=".4" stroke-width="1"/><text x="116.5" y="164.7" font-size="5.8" font-weight="700" text-anchor="middle" font-family="Arial,sans-serif" fill="#4a2c1c" fill-opacity=".7">R</text></g><linearGradient id="cgSteel" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#a9b0b8"/><stop offset=".35" stop-color="#eef1f4"/><stop offset=".7" stop-color="#c3c9cf"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient></defs></svg><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="tlg7s"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z"/><path d="M56.3 157.4H102.4V203.4H56.3Z"/><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g><g id="tlgc"><use href="#tlg7s" fill="none" stroke="#4a2c1c" stroke-opacity=".42" stroke-width="2.4" stroke-linejoin="round"/><use href="#tlg7s" fill="#fff" fill-opacity=".95"/><circle cx="116.5" cy="162.5" r="4.3" fill="#fff" fill-opacity=".95" stroke="#4a2c1c" stroke-opacity=".4" stroke-width="1"/><text x="116.5" y="164.7" font-size="5.8" font-weight="700" text-anchor="middle" font-family="Arial,sans-serif" fill="#4a2c1c" fill-opacity=".7">R</text></g><linearGradient id="tgSteel" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#a9b0b8"/><stop offset=".35" stop-color="#eef1f4"/><stop offset=".7" stop-color="#c3c9cf"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient><g id="tlgcol"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z" fill="#f58220"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z" fill="#e4262c"/><path d="M56.3 157.4H102.4V203.4H56.3Z" fill="#e4262c"/><g fill="#0f7a50"><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g></g></defs></svg><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="plg7s"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z"/><path d="M56.3 157.4H102.4V203.4H56.3Z"/><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g><g id="plgc"><use href="#plg7s" fill="none" stroke="#4a2c1c" stroke-opacity=".42" stroke-width="2.4" stroke-linejoin="round"/><use href="#plg7s" fill="#fff" fill-opacity=".95"/><circle cx="116.5" cy="162.5" r="4.3" fill="#fff" fill-opacity=".95" stroke="#4a2c1c" stroke-opacity=".4" stroke-width="1"/><text x="116.5" y="164.7" font-size="5.8" font-weight="700" text-anchor="middle" font-family="Arial,sans-serif" fill="#4a2c1c" fill-opacity=".7">R</text></g><linearGradient id="pgSteel" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#a9b0b8"/><stop offset=".35" stop-color="#eef1f4"/><stop offset=".7" stop-color="#c3c9cf"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient><g id="plgcol"><path d="M5.3 0.8 L128.6 0.8 C104.8 13.09 85.77 32.08 69.7 53.76 L5.7 53.76 Z" fill="#f58220"/><path d="M155 0.8 C107.71 14.61 71.27 56.11 57.9 102.9 L110.8 102.9 C117.85 81.69 134.91 63.58 155 53.76 Z" fill="#e4262c"/><path d="M56.3 157.4H102.4V203.4H56.3Z" fill="#e4262c"/><g fill="#0f7a50"><path d="M12.1 113.8L29.59 113.8L29.59 118.7L18.7 118.7L18.7 126.45L27.19 126.45L27.19 131.1L18.7 131.1L18.7 139.1L29.59 139.1L29.59 144L12.1 144Z"/><path d="M32.51 113.8L39.11 113.8L39.11 139.1L49.34 139.1L49.34 144L32.51 144Z"/><path d="M53.17 113.8L70.66 113.8L70.66 118.7L59.77 118.7L59.77 126.45L68.26 126.45L68.26 131.1L59.77 131.1L59.77 139.1L70.66 139.1L70.66 144L53.17 144Z"/><path d="M73.33 113.8L81.73 113.8L84.91 137.36L88.08 113.8L96.48 113.8L88.91 144L80.91 144Z"/><path d="M99.82 113.8L117.73 113.8L117.73 118.7L106.42 118.7L106.42 126.45L115.33 126.45L115.33 131.1L106.42 131.1L106.42 139.1L117.73 139.1L117.73 144L99.82 144Z"/><path d="M120.64 113.8H127.94V144H120.64ZM126.94 125.3V119.7Q126.94 113.8 137.44 113.8H136.3Q145.3 113.8 145.3 122.8V144H138.4V122.8Q138.4 118.8 134.4 118.8H130.59Z"/></g></g></defs></svg>
 <div class="tri"></div><div id="home"><div class="wrap"><div class="kick"><i></i>7-Eleven · Cà phê · Trà · Specialty</div><h1>Công thức <span>Pha chế</span></h1><p class="hlede">Chọn một mục để bắt đầu.</p><div class="hgrid"><button class="hcard" type="button" data-h="recipes" style="--lc:#0B6B4D"><div class="hic">📖</div><h2>Công thức</h2><p>Tra cứu công thức pha chế từng món: số shot, số pump, vạch đong, cách phục vụ cho từng size ly.</p><span class="hgo">Mở công thức →</span></button><button class="hcard" type="button" data-h="quiz" style="--lc:#D9611A"><div class="hic">📝</div><h2>Kiểm tra công thức</h2><p>15 câu trắc nghiệm lấy ngẫu nhiên từ công thức. Mỗi lần vào là một mã đề khác nhau.</p><span class="hgo">Làm bài kiểm tra →</span></button></div></div></div><header class="hero"><div class="wrap"><div class="kick"><i></i>7-Eleven · Cà phê · Trà · Specialty</div><div class="hrow"><h1>Công thức <span>Pha chế</span></h1><button class="a-btn" type="button" data-h="home">⌂ Trang chủ</button></div><p class="lede">Bấm vào từng món để xem công thức đầy đủ: số shot, số pump, vạch đong, cách đổ đá và cách phục vụ cho từng size ly.</p>
 <div class="a-tools"><input id="q" type="search" placeholder="Tìm món, nguyên liệu, size…" autocomplete="off"><button class="a-btn p" data-a="add">＋ Thêm món</button><button class="a-btn" data-a="ref">Bảng tham khảo</button></div><div id="tabs" class="a-chips"></div><div id="chips" class="a-chips"></div></div></header>

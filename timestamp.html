@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>59 Trương Định - Camera Timestamp</title>
+    <title>Hệ thống nội bộ | Camera timestamp</title>
 
     <!-- Icon 7-Eleven trên Tab trình duyệt -->
     <link class="app-icon" rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/1280px-7-eleven_logo.svg.png">
@@ -447,44 +447,6 @@
     </style>
 </head>
 <body>
-<!-- HUB-HOME-BUTTON:start -->
-<style>
-#hubHomeBtn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:#00843D;color:#fff!important;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#hubHomeBtn:active{opacity:.8}
-@media print{#hubHomeBtn{display:none!important}}
-</style>
-<a id="hubHomeBtn" href="index.html" aria-label="Về trang chủ">🏠 <span>Trang chủ</span></a>
-<script>
-(function(){
-  var b=document.getElementById('hubHomeBtn'); if(!b) return;
-  var KEY='hubHomeBtnPos', sx,sy,ox,oy,moved=false,drag=false;
-  function clamp(x,y){
-    var w=b.offsetWidth,h=b.offsetHeight;
-    return [Math.min(Math.max(4,x),window.innerWidth-w-4), Math.min(Math.max(4,y),window.innerHeight-h-4)];
-  }
-  function place(x,y){ var c=clamp(x,y); b.style.left=c[0]+'px'; b.style.top=c[1]+'px'; b.style.bottom='auto'; }
-  try{ var p=JSON.parse(localStorage.getItem(KEY)||'null'); if(p) place(p.x,p.y); }catch(e){}
-  b.addEventListener('pointerdown',function(e){
-    var r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; drag=true;
-    try{ b.setPointerCapture(e.pointerId); }catch(_){}
-  });
-  b.addEventListener('pointermove',function(e){
-    if(!drag) return;
-    var dx=e.clientX-sx, dy=e.clientY-sy;
-    if(!moved && Math.abs(dx)+Math.abs(dy)<8) return;
-    moved=true; place(ox+dx,oy+dy);
-  });
-  function end(){
-    if(!drag) return; drag=false;
-    if(moved){ try{ var r=b.getBoundingClientRect(); localStorage.setItem(KEY,JSON.stringify({x:r.left,y:r.top})); }catch(e){} }
-  }
-  b.addEventListener('pointerup',end);
-  b.addEventListener('pointercancel',end);
-  b.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; } });
-  window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); place(r.left,r.top); } });
-})();
-</script>
-<!-- HUB-HOME-BUTTON:end -->
 
 
 <div class="app-container" id="cameraWrapper">
@@ -493,10 +455,10 @@
     <div class="top-gradient"></div>
 
     <div class="top-bar">
-        <div class="brand-pill glass">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven Logo">
-            <span>59 Trương Định</span>
-        </div>
+        <a class="brand-pill glass" href="index.html" aria-label="Về trang chủ" title="Về trang chủ" style="text-decoration:none;color:inherit">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven - về trang chủ">
+            <span>Hệ thống nội bộ</span>
+        </a>
         <button class="icon-btn glass" id="settingsBtn" aria-label="Cài đặt"><span>⚙️</span></button>
     </div>
 
@@ -555,11 +517,11 @@
     function toggleTheme(isDark) {
         const newTheme = isDark ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', newTheme);
-        localStorage.setItem('appTheme', newTheme);
+        localStorage.setItem('appTheme', newTheme); try{localStorage.setItem('theme', newTheme);}catch(e){}
     }
 
     function initTheme() {
-        const savedTheme = localStorage.getItem('appTheme') || 'light';
+        const savedTheme = localStorage.getItem('theme') || localStorage.getItem('appTheme') || 'light';
         document.documentElement.setAttribute('data-theme', savedTheme);
         const themeSwitch = document.getElementById('themeSwitch');
         if (themeSwitch) themeSwitch.checked = savedTheme === 'dark';

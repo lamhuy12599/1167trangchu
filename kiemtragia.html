@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#008061">
-<title>7-Eleven Checker</title>
+<meta name="theme-color" content="#0f1a15">
+<title>Hệ thống nội bộ | Tra cứu sản phẩm</title>
 <link rel="icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/1280px-7-eleven_logo.svg.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}</script>
 <style>
 :root {
   --green: #008061;
@@ -260,63 +261,79 @@ input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px r
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* ===== Topbar dùng chung (giống index.html) ===== */
+.hub-topbar{background:#0f1a15;color:#fff;border-radius:16px;padding:14px 16px;margin:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:inset 0 3px 0 #00843D;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;text-align:left}
+.hub-topbar *{box-sizing:border-box}
+.hub-topbar.hub-sticky{position:sticky;top:max(8px,env(safe-area-inset-top,0px));z-index:60}
+.hub-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.hub-logo{display:block;flex-shrink:0;line-height:0;border-radius:12px}
+.hub-logo img{width:48px;height:48px;border-radius:12px;background:#fff;padding:2px;object-fit:cover;display:block}
+.hub-logo:active{opacity:.8}
+.hub-brand h1{margin:0;font-family:inherit;font-size:17px;font-weight:700;letter-spacing:0;color:#fff}
+.hub-brand h1 .sep{color:#EE2E24}
+.hub-brand h1 .accent{color:#34d399}
+.hub-brand p{margin:2px 0 0;color:#a1a1aa;font-size:12px}
+.hub-actions{display:flex;gap:8px;flex-shrink:0}
+.hub-btn{border:0;border-radius:10px;padding:9px 14px;min-height:40px;font:inherit;font-weight:600;color:#d1fae5;background:rgba(255,255,255,.14);cursor:pointer;touch-action:manipulation}
+.hub-btn:active{opacity:.8}
+@media print{.hub-topbar{display:none!important}}
+@media screen and (max-width:767px){
+ .hub-topbar{padding:10px 12px;border-radius:14px;margin:10px}
+ .hub-logo img{width:40px;height:40px}
+ .hub-brand h1{font-size:14px;line-height:1.25}
+ .hub-brand h1 .sep{display:none}
+ .hub-brand h1 .accent{display:block;font-size:12px}
+ .hub-brand p{display:none}
+ .hub-btn .lbl{display:none}
+ .hub-btn{min-height:44px}
+}
+
+/* ===== Đồng bộ giao diện với index.html (bảng màu + chế độ tối) ===== */
+:root{--green:#00843D;--green-dark:#006c31;--green-soft:#e6f4ec;--red:#EE2E24;--ink:#1f2a24;--muted:#66756d;--line:#dbe3de;--bg:#eef2f0;--card:#ffffff}
+.dark{--green-soft:#173326;--red-soft:#3a1b19;--ink:#e8efeb;--muted:#93a39a;--line:#2a342f;--bg:#0e1311;--card:#171d1a;color-scheme:dark}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app{padding-top:0}
+.dark input,.dark select{background:#1f2723!important;color:var(--ink);border-color:#2a342f!important}
+.dark .btn-ghost,.dark .btn-secondary{background:#1f2723;color:var(--ink);border-color:#2a342f}
+.dark .sg-box,.dark .suggest,.dark .sg-list,.dark .sg-item{background:#171d1a;color:var(--ink);border-color:#2a342f}
+.dark .sg-item:hover,.dark .sg-item.active,.dark .sg-item:active{background:#1f2723}
+.dark .sg-more,.dark .import-box,.dark .policy.none{background:#1f2723;color:var(--muted);border-color:#2a342f}
+.dark .policy.info{background:#3a2a14;border-color:#5a4220}
+.dark .policy.cond{background:#173326;border-color:#24543a}
+.dark .history-item,.dark .badge,.dark .seg,.dark .icon-btn{background:#1f2723;color:var(--ink);border-color:#2a342f}
+.dark .badge-store{background:#173326;color:#34d399}
+.dark .badge-cat,.dark .badge-missing{background:#3a2a14;color:#ffb27a;border-color:#5a4220}
+.dark .progress.info{background:#241f45;color:#c6bdfb}
+.dark .progress.success{background:#173326;color:#34d399}
+.dark .barcode-box,.dark .barcode-container{background:#fff}
 </style>
 </head>
 <body>
-<!-- HUB-HOME-BUTTON:start -->
-<style>
-#hubHomeBtn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:#00843D;color:#fff!important;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#hubHomeBtn:active{opacity:.8}
-@media print{#hubHomeBtn{display:none!important}}
-</style>
-<a id="hubHomeBtn" href="index.html" aria-label="Về trang chủ">🏠 <span>Trang chủ</span></a>
-<script>
-(function(){
-  var b=document.getElementById('hubHomeBtn'); if(!b) return;
-  var KEY='hubHomeBtnPos', sx,sy,ox,oy,moved=false,drag=false;
-  function clamp(x,y){
-    var w=b.offsetWidth,h=b.offsetHeight;
-    return [Math.min(Math.max(4,x),window.innerWidth-w-4), Math.min(Math.max(4,y),window.innerHeight-h-4)];
-  }
-  function place(x,y){ var c=clamp(x,y); b.style.left=c[0]+'px'; b.style.top=c[1]+'px'; b.style.bottom='auto'; }
-  try{ var p=JSON.parse(localStorage.getItem(KEY)||'null'); if(p) place(p.x,p.y); }catch(e){}
-  b.addEventListener('pointerdown',function(e){
-    var r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; drag=true;
-    try{ b.setPointerCapture(e.pointerId); }catch(_){}
-  });
-  b.addEventListener('pointermove',function(e){
-    if(!drag) return;
-    var dx=e.clientX-sx, dy=e.clientY-sy;
-    if(!moved && Math.abs(dx)+Math.abs(dy)<8) return;
-    moved=true; place(ox+dx,oy+dy);
-  });
-  function end(){
-    if(!drag) return; drag=false;
-    if(moved){ try{ var r=b.getBoundingClientRect(); localStorage.setItem(KEY,JSON.stringify({x:r.left,y:r.top})); }catch(e){} }
-  }
-  b.addEventListener('pointerup',end);
-  b.addEventListener('pointercancel',end);
-  b.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; } });
-  window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); place(r.left,r.top); } });
-})();
-</script>
-<!-- HUB-HOME-BUTTON:end -->
 
 <div class="app">
 
-  <header class="header">
-    <img class="logo" src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven" onerror="this.style.display='none'">
-    <div class="title">
-      <h1>Tra cứu sản phẩm</h1>
-      <p>Mã vạch, giá, đổi trả, nhóm hàng</p>
-    </div>
-    <button class="icon-btn" id="btnRefresh" onclick="refreshCatalog()" title="Tải lại danh mục" aria-label="Tải lại danh mục">
+  <header class="hub-topbar hub-sticky">
+  <div class="hub-brand">
+    <a class="hub-logo" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven - về trang chủ" width="48" height="48"></a>
+    <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Tra cứu sản phẩm</span></h1><p>Mã vạch, giá, đổi trả, nhóm hàng</p></div>
+  </div>
+  <div class="hub-actions"><button class="hub-btn icon-btn" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" id="btnRefresh" onclick="refreshCatalog()" title="Tải lại danh mục" aria-label="Tải lại danh mục">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-    </button>
-    <button class="icon-btn" onclick="openSettings()" title="Cài đặt" aria-label="Cài đặt">
+    </button><button class="hub-btn icon-btn" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" onclick="openSettings()" title="Cài đặt" aria-label="Cài đặt">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-  </header>
+    </button><button type="button" id="hubThemeBtn" class="hub-btn" aria-label="Đổi chế độ sáng/tối">🌙<span class="lbl"> Chế độ tối</span></button></div>
+</header>
+
+<script>
+(function(){
+  var b=document.getElementById('hubThemeBtn'); if(!b) return;
+  function sync(){var d=document.documentElement.classList.contains('dark');b.innerHTML=(d?'\u2600\uFE0F':'\uD83C\uDF19')+'<span class="lbl"> '+(d?'Chế độ sáng':'Chế độ tối')+'</span>';}
+  b.addEventListener('click',function(){var d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('theme',d?'dark':'light');}catch(e){}sync();});
+  sync();
+})();
+</script>
+
 
   <main class="main">
     <div class="sync loading" id="sync"><span class="dot"></span><span id="syncText">Đang tải danh mục…</span></div>
@@ -810,8 +827,8 @@ function scrollToResult() {
   const align = smooth => {
     const el = $("result");
     if (!el.classList.contains("show")) return;
-    const header = document.querySelector(".header");
-    const offset = (header ? header.offsetHeight : 0) + 10;
+    const header = document.querySelector(".hub-topbar");
+    const offset = (header ? header.offsetHeight + 20 : 0) + 10;
     const y = el.getBoundingClientRect().top + window.pageYOffset - offset;
     window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
   };

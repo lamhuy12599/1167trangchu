@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>1167-Trương Định</title>
+    <title>Hệ thống nội bộ | Kiểm date</title>
     <link class="no-print" rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png">
     <script>
         // Áp dụng chế độ sáng/tối ngay từ đầu để không bị nháy màu khi tải trang
@@ -353,52 +353,14 @@
     </style>
 </head>
 <body>
-<!-- HUB-HOME-BUTTON:start -->
-<style>
-#hubHomeBtn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:#00843D;color:#fff!important;font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-decoration:none!important;border:2px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#hubHomeBtn:active{opacity:.8}
-@media print{#hubHomeBtn{display:none!important}}
-</style>
-<a id="hubHomeBtn" href="index.html" aria-label="Về trang chủ">🏠 <span>Trang chủ</span></a>
-<script>
-(function(){
-  var b=document.getElementById('hubHomeBtn'); if(!b) return;
-  var KEY='hubHomeBtnPos', sx,sy,ox,oy,moved=false,drag=false;
-  function clamp(x,y){
-    var w=b.offsetWidth,h=b.offsetHeight;
-    return [Math.min(Math.max(4,x),window.innerWidth-w-4), Math.min(Math.max(4,y),window.innerHeight-h-4)];
-  }
-  function place(x,y){ var c=clamp(x,y); b.style.left=c[0]+'px'; b.style.top=c[1]+'px'; b.style.bottom='auto'; }
-  try{ var p=JSON.parse(localStorage.getItem(KEY)||'null'); if(p) place(p.x,p.y); }catch(e){}
-  b.addEventListener('pointerdown',function(e){
-    var r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; drag=true;
-    try{ b.setPointerCapture(e.pointerId); }catch(_){}
-  });
-  b.addEventListener('pointermove',function(e){
-    if(!drag) return;
-    var dx=e.clientX-sx, dy=e.clientY-sy;
-    if(!moved && Math.abs(dx)+Math.abs(dy)<8) return;
-    moved=true; place(ox+dx,oy+dy);
-  });
-  function end(){
-    if(!drag) return; drag=false;
-    if(moved){ try{ var r=b.getBoundingClientRect(); localStorage.setItem(KEY,JSON.stringify({x:r.left,y:r.top})); }catch(e){} }
-  }
-  b.addEventListener('pointerup',end);
-  b.addEventListener('pointercancel',end);
-  b.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; } });
-  window.addEventListener('resize',function(){ if(b.style.top){ var r=b.getBoundingClientRect(); place(r.left,r.top); } });
-})();
-</script>
-<!-- HUB-HOME-BUTTON:end -->
 
 
 <div class="container">
     <header class="topbar no-print">
         <div class="brand">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="Logo" width="48" height="48">
+            <a href="index.html" aria-label="Về trang chủ" title="Về trang chủ" style="display:block;line-height:0;flex-shrink:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven - về trang chủ" width="48" height="48"></a>
             <div>
-                <h1>1167-Trương Định <span class="sep">|</span> <span class="accent">WEBAPP KIỂM DATE NỘI BỘ</span></h1>
+                <h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Kiểm date</span></h1>
                 <p>Thực hiện bởi Lâm Huy</p>
             </div>
         </div>
