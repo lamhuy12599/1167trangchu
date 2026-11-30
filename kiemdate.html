@@ -155,6 +155,22 @@
         .filters .f{ min-width:150px; }
         .summary{ font-size:12px; color:var(--muted); margin:0 0 8px; font-weight:600; }
 
+        /* Chọn cửa hàng (Báo cáo) */
+        .store-pick{ max-width:900px; margin:20px auto; text-align:center; }
+        .store-pick h2{ margin:0 0 4px; font-size:20px; }
+        .store-pick .sub{ margin:0 0 16px; color:var(--muted); }
+        .store-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }
+        .store-btn{
+            background:var(--card); border:2px solid var(--border); border-radius:16px; padding:18px 10px;
+            color:var(--text); font-weight:700; font-size:18px; display:flex; flex-direction:column; align-items:center; gap:4px;
+        }
+        .store-btn small{ font-size:12px; font-weight:600; color:var(--muted); }
+        .store-btn:active{ background:var(--soft); }
+        @media (hover:hover){ .store-btn:hover{ border-color:var(--green); } }
+        .store-cur{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        .store-cur .nm{ font-weight:700; font-size:16px; color:var(--green-d); }
+        .dark .store-cur .nm{ color:#34d399; }
+
         /* Cài đặt */
         .overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
         .modal{ width:100%; max-width:460px; max-height:90vh; overflow-y:auto; }
@@ -424,6 +440,11 @@
                 </div>
 
                 <div class="box field">
+                    <label for="storeNo">🏪 Số Cửa Hàng</label>
+                    <input type="text" id="storeNo" class="input input-bold" placeholder="VD: 1167" inputmode="numeric" autocomplete="off" maxlength="6">
+                </div>
+
+                <div class="box field">
                     <label for="checkArea">📍 Khu Vực Kiểm Date</label>
                     <input type="text" id="checkArea" class="input input-bold" placeholder="VD: Tủ mát, Kệ snack, Kho..." autocomplete="off">
                 </div>
@@ -522,7 +543,14 @@
 
     <!-- ============ BÁO CÁO KIỂM DATE ============ -->
     <section id="view-report" class="view hidden">
-        <div class="panel print-table-container">
+        <div id="reportPicker" class="store-pick no-print">
+            <h2>🏪 Chọn cửa hàng</h2>
+            <p class="sub">Chọn cửa hàng để xem Báo Cáo Kiểm Date</p>
+            <div id="storeButtons" class="store-grid"></div>
+            <span id="pickStatus" class="chip chip-wait">⏳ Đang tải báo cáo...</span>
+            <div style="margin-top:12px"><button class="btn btn-green" onclick="loadReport()">🔄 Làm mới danh sách</button></div>
+        </div>
+        <div id="reportPanel" class="panel print-table-container hidden">
             <div class="panel-head">
                 <h2>Báo Cáo Kiểm Date</h2>
                 <div class="btn-row no-print">
@@ -534,6 +562,11 @@
             <div class="no-print" style="margin-bottom:8px"><span id="reportStatus" class="chip chip-wait">⏳ Đang tải báo cáo...</span></div>
 
             <div class="filters no-print">
+                <div class="f store-cur">
+                    <input type="hidden" id="reportStore" value="">
+                    <span id="reportStoreName" class="nm"></span>
+                    <button class="btn btn-dark" onclick="backToStorePicker()">⇄ Đổi cửa hàng</button>
+                </div>
                 <div class="f">
                     <label for="reportFilter">Lọc theo ngày phải rút</label>
                     <select id="reportFilter" class="input" onchange="renderReport()">
@@ -704,7 +737,7 @@
         document.body.classList.toggle('view-report', view === 'report');
         if (view !== 'check') stopCamera();
         if (view === 'check') loadScript_(QR_URL, 'Html5Qrcode').catch(() => {});
-        if (view === 'report') loadReport();
+        if (view === 'report') { $('reportStore').value = ''; showReportMode_(); loadReport(); }   // mỗi lần vào Báo cáo: hiện nút chọn cửa hàng trước
         window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', applyView);
@@ -1096,7 +1129,9 @@
         const pullType = $('pullType').value;
 
         const area = $('checkArea').value.trim();
+        const store = $('storeNo').value.trim();
 
+        if (!store) { alert("Vui lòng nhập Số cửa hàng trước!"); $('storeNo').focus(); return; }
         if (!employeeName) { alert("Vui lòng nhập Tên nhân viên trước!"); return; }
         if (!area) { alert("Vui lòng nhập Khu vực kiểm date trước!"); return; }
         if (!name || !expiryDate) { alert("Vui lòng điền tên sản phẩm và chọn ngày hết hạn!"); return; }
@@ -1108,7 +1143,7 @@
         dateInventory.push({
             barcode, name, quantity, expiryDate, pullType,
             pullDate: calculatePullDate(expiryDate, pullType),
-            employeeName, area, timestamp, returnPolicy: currentReturnPolicy
+            employeeName, area, store, timestamp, returnPolicy: currentReturnPolicy
         });
         applySort();
         saveInventory_();
@@ -1148,12 +1183,14 @@
 
     async function submitDataToSheet() {
         if (!dateInventory.length) { alert("Không có dữ liệu nào trong bảng tạm để gửi!"); return; }
+        const storeNow = $('storeNo').value.trim();
+        if (!storeNow && dateInventory.some(it => !it.store)) { alert("Vui lòng nhập Số cửa hàng trước khi gửi!"); $('storeNo').focus(); return; }
         if (!confirm(`Bạn muốn đồng bộ toàn bộ ${dateInventory.length} dòng dữ liệu này lên hệ thống và chốt ca chứ?`)) return;
 
         const submitBtns = [$('btnSubmitSheet'), $('barSubmit')];
         submitBtns.forEach(b => { b.disabled = true; b.textContent = "⏳ Đang gửi..."; });
         try {
-            const res = await postJSON_({ action: "sync_batch", data: dateInventory });
+            const res = await postJSON_({ action: "sync_batch", data: dateInventory.map(it => Object.assign({}, it, { store: it.store || storeNow })) });
             if (res.status === "success") {
                 alert(`🚀 Đồng bộ thành công! ${res.message || ''}`);
                 dateInventory = [];
@@ -1188,13 +1225,14 @@
             { header: "Ngày Giờ Quét", key: "timestamp", width: 22 },
             { header: "Điều Kiện Đổi Trả (NCC)", key: "returnPolicy", width: 22 },
             { header: "Nhân Viên Kiểm", key: "employeeName", width: 18 },
-            { header: "Khu Vực Kiểm", key: "area", width: 20 }
+            { header: "Khu Vực Kiểm", key: "area", width: 20 },
+            { header: "Số Cửa Hàng", key: "store", width: 14 }
         ];
         dateInventory.forEach(it => {
             ws.addRow({
                 barcode: it.barcode || "---", name: it.name, quantity: it.quantity,
                 expiryDate: fmtISODate_(it.expiryDate), pullType: it.pullType, pullDate: it.pullDate,
-                timestamp: it.timestamp, returnPolicy: it.returnPolicy || "-", employeeName: it.employeeName, area: it.area || "-"
+                timestamp: it.timestamp, returnPolicy: it.returnPolicy || "-", employeeName: it.employeeName, area: it.area || "-", store: it.store || $('storeNo').value.trim() || "-"
             });
         });
 
@@ -1214,7 +1252,7 @@
                 cell.alignment = { vertical: 'middle' };
                 cell.border = { bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } }, right: { style: 'thin', color: { argb: 'FFE2E8F0' } } };
             });
-            ['barcode', 'quantity', 'expiryDate', 'pullType', 'pullDate', 'timestamp', 'returnPolicy', 'employeeName', 'area']
+            ['barcode', 'quantity', 'expiryDate', 'pullType', 'pullDate', 'timestamp', 'returnPolicy', 'employeeName', 'area', 'store']
                 .forEach(k => { row.getCell(k).alignment = { vertical: 'middle', horizontal: 'center' }; });
             row.getCell('quantity').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4F4F5' } };
             row.getCell('pullType').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
@@ -1245,6 +1283,8 @@
         const el = $('reportStatus');
         el.textContent = text;
         el.className = 'chip ' + cls;
+        const pk = $('pickStatus');
+        if (pk) { pk.textContent = text; pk.className = 'chip ' + cls; }
     }
 
     async function loadReport() {
@@ -1257,6 +1297,7 @@
             const json = await res.json();
             if (!json || json.status !== 'success') throw new Error((json && (json.message || json.error)) || 'Lỗi không xác định');
             reportRows = Array.isArray(json.rows) ? json.rows : [];
+            fillStoreSelect_();
             fillReportFilters_();
             const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
             reportLoadedAt = time + ' ' + new Date().toLocaleDateString('vi-VN');
@@ -1295,6 +1336,50 @@
 
     // Đổ danh sách nhân viên / khu vực có trong báo cáo vào 2 ô lọc (giữ lại lựa chọn đang chọn nếu còn)
     const NO_AREA = '__none__';
+    // Chọn cửa hàng xem báo cáo (nhớ lựa chọn lần trước)
+    function storeLabel_(v) { return v === NO_AREA ? '(Chưa ghi số cửa hàng)' : 'Cửa hàng ' + v; }
+    function fillStoreSelect_() {
+        const el = $('reportStore');
+        const stores = new Set(reportRows.map(r => String(r.store || '').trim()).filter(Boolean));
+        const list = Array.from(stores).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+        if (reportRows.some(r => !String(r.store || '').trim())) list.push(NO_AREA);
+        const count = v => reportRows.filter(r => { const x = String(r.store || '').trim(); return v === NO_AREA ? !x : x === v; }).length;
+        $('storeButtons').innerHTML = list.length
+            ? list.map(v => `<button class="store-btn" data-store="${esc_(v)}">${v === NO_AREA ? '(Chưa ghi)' : '🏪 ' + esc_(v)}<small>${count(v)} dòng</small></button>`).join('')
+            : '<p class="sub" style="grid-column:1/-1">Chưa có dữ liệu kiểm date nào trên hệ thống.</p>';
+        if (el.value && !list.includes(el.value)) el.value = '';   // cửa hàng đang xem không còn dòng nào
+        showReportMode_();
+    }
+    $('storeButtons').addEventListener('click', function (e) {
+        const b = e.target.closest('.store-btn');
+        if (!b) return;
+        $('reportStore').value = b.dataset.store;
+        onReportStoreChange();
+    });
+    function showReportMode_() {
+        const st = $('reportStore').value;
+        $('reportPicker').classList.toggle('hidden', !!st);
+        $('reportPanel').classList.toggle('hidden', !st);
+        $('reportStoreName').textContent = st ? '🏪 ' + storeLabel_(st) : '';
+    }
+    function backToStorePicker() {
+        $('reportStore').value = '';
+        showReportMode_();
+        window.scrollTo(0, 0);
+    }
+    function onReportStoreChange() {
+        // Mỗi lần chọn cửa hàng mới thì đặt lại các bộ lọc
+        $('reportFilter').value = 'all'; $('reportDate').value = ''; $('reportMonth').value = '';
+        $('reportEmp').value = ''; $('reportArea').value = '';
+        showReportMode_();
+        fillReportFilters_();
+        renderReport();
+        window.scrollTo(0, 0);
+    }
+    function storeRows_() {
+        const st = $('reportStore').value;
+        return reportRows.filter(r => { const v = String(r.store || '').trim(); return st === NO_AREA ? !v : v === st; });
+    }
     function fillReportFilters_() {
         const fill = (id, label, values, hasBlank) => {
             const el = $(id), cur = el.value;
@@ -1304,8 +1389,9 @@
                 (hasBlank ? `<option value="${NO_AREA}">(Chưa ghi)</option>` : '');
             el.value = Array.from(el.options).some(o => o.value === cur) ? cur : '';
         };
-        const emps = reportRows.map(r => String(r.employeeName || '').trim());
-        const areas = reportRows.map(r => String(r.area || '').trim());
+        const base = storeRows_();
+        const emps = base.map(r => String(r.employeeName || '').trim());
+        const areas = base.map(r => String(r.area || '').trim());
         fill('reportEmp', 'Tất cả nhân viên', emps, emps.some(v => !v));
         fill('reportArea', 'Tất cả khu vực', areas, areas.some(v => !v));
     }
@@ -1326,7 +1412,9 @@
     function renderReport() {
         const sel = $('reportFilter').value, day = $('reportDate').value, month = $('reportMonth').value;
         const emp = $('reportEmp').value, area = $('reportArea').value;
-        let rows = reportRows.filter(r => {
+        const storeSel = $('reportStore').value;
+        const inStore = storeRows_();
+        let rows = inStore.filter(r => {
             const rEmp = String(r.employeeName || '').trim(), rArea = String(r.area || '').trim();
             if (emp && (emp === NO_AREA ? rEmp : rEmp !== emp)) return false;
             if (area && (area === NO_AREA ? rArea : rArea !== area)) return false;
@@ -1347,7 +1435,7 @@
 
         const dueCount = rows.filter(r => r.pullDaysLeft != null && r.pullDaysLeft <= 0).length;
         const filterTxt = (month && !day ? ` · Tháng: ${month.slice(5)}/${month.slice(0, 4)}` : '') + (emp ? ` · NV: ${emp === NO_AREA ? '(chưa ghi)' : emp}` : '') + (area ? ` · Khu vực: ${area === NO_AREA ? '(chưa ghi)' : area}` : '');
-        $('reportSummary').textContent = `Hiển thị ${rows.length}/${reportRows.length} dòng · ${dueCount} dòng phải rút hôm nay` + filterTxt + (reportLoadedAt ? ` · Dữ liệu lúc ${reportLoadedAt}` : '');
+        $('reportSummary').textContent = (storeSel ? (storeSel === NO_AREA ? 'Cửa hàng: (chưa ghi) · ' : `Cửa hàng ${storeSel} · `) : '') + `Hiển thị ${rows.length}/${inStore.length} dòng · ${dueCount} dòng phải rút hôm nay` + filterTxt + (reportLoadedAt ? ` · Dữ liệu lúc ${reportLoadedAt}` : '');
         $('reportEmpty').classList.toggle('hidden', rows.length > 0);
 
         $('reportList').innerHTML = rows.map(r => {
@@ -1581,6 +1669,11 @@
     try { $('employeeName').value = localStorage.getItem('employee_name') || ''; } catch (e) {}
     $('employeeName').addEventListener('input', function () {
         try { localStorage.setItem('employee_name', this.value.trim()); } catch (e) {}
+    });
+    try { $('storeNo').value = localStorage.getItem('store_no') || ''; } catch (e) {}
+    $('storeNo').addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '');
+        try { localStorage.setItem('store_no', this.value); } catch (e) {}
     });
     try { $('checkArea').value = localStorage.getItem('check_area') || ''; } catch (e) {}
     $('checkArea').addEventListener('input', function () {
