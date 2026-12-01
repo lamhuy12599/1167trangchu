@@ -173,6 +173,14 @@
 
         /* Cài đặt */
         .overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+        .prod-list{ max-height:42vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin:6px 0 10px; }
+        .prod-row{ display:flex; align-items:center; gap:8px; padding:8px; border:1px solid var(--border); border-radius:10px; background:var(--input); }
+        .prod-row.added{ opacity:.55; }
+        .prod-row input[type=checkbox]{ width:20px; height:20px; flex:none; }
+        .prod-row .pi{ flex:1; min-width:0; }
+        .prod-row .pn{ font-weight:700; word-break:break-word; }
+        .prod-row .ps{ font-size:11px; color:var(--muted); }
+        .prod-row .pm{ width:74px; flex:none; padding:6px 8px; }
         .modal{ width:100%; max-width:460px; max-height:90vh; overflow-y:auto; }
         .modal-head{ display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px; }
         .modal-head h3{ margin:0; font-size:16px; }
@@ -534,6 +542,7 @@
 <div id="menuOverlay" class="overlay no-print hidden"><div class="panel modal">
     <div class="modal-head"><h3>＋ Thêm mới</h3><button class="btn btn-icon" style="width:34px;padding:6px 0" onclick="closeAddMenu()">✕</button></div>
     <button class="menu-btn" onclick="openMat()"><b>🧂 Nguyên vật liệu</b><span>Đếm theo chẵn (× MOQ) và lẻ. Nhóm MTO hoặc PB.</span></button>
+    <button class="menu-btn" onclick="openProd()"><b>📦 Từ danh sách Products</b><span>Tìm theo tên / mã vạch trong sheet Products, chọn một hoặc nhiều sản phẩm để thêm làm nguyên vật liệu (tự lấy tên, mã vạch, đơn vị, tồn kho).</span></button>
     <button class="menu-btn" onclick="openSemi()"><b>🥤 Bán thành phẩm</b><span>Mẻ (đếm ml còn lại) hoặc chiết ly (đếm số ly), kèm công thức từ nguyên liệu / bán thành phẩm khác.</span></button>
 </div></div>
 
@@ -546,6 +555,17 @@
     <div class="field"><label>Mã vạch (nhiều mã cách nhau dấu phẩy)</label><input id="amBc" class="input mono" style="color:var(--text)"></div>
     <button class="btn btn-green btn-block" onclick="saveMat()">Lưu</button>
     <button id="amDel" class="btn btn-rose btn-block hidden" style="margin-top:8px" onclick="deleteMat()">🗑 Xóa nguyên vật liệu</button>
+</div></div>
+
+<!-- Thêm nguyên vật liệu từ Products -->
+<div id="prodOverlay" class="overlay no-print hidden"><div class="panel modal" style="max-width:560px">
+    <div class="modal-head"><h3>📦 Thêm từ Products</h3><button class="btn btn-icon" style="width:34px;padding:6px 0" onclick="closeProd()">✕</button></div>
+    <div class="field"><input id="prodQ" class="input input-bold" placeholder="Gõ tên hoặc quét / nhập mã vạch..." autocomplete="off" inputmode="search"></div>
+    <div class="row2 field"><div><label>Nhóm cho mục chọn</label><select id="prodSec" class="input"><option>PB</option><option>MTO</option></select></div><div><label>&nbsp;</label><button type="button" class="btn btn-dark btn-block" onclick="prodToggleAll()">Chọn / bỏ tất cả</button></div></div>
+    <p id="prodHint" class="hint">Gõ ít nhất 2 ký tự để tìm.</p>
+    <div id="prodList" class="prod-list"></div>
+    <p class="hint" style="font-weight:500">MOQ (1 chẵn = ?) có thể để trống, bổ sung sau bằng nút sửa.</p>
+    <button id="prodAddBtn" class="btn btn-green btn-block" onclick="addFromProducts()" disabled>Thêm vào danh sách</button>
 </div></div>
 
 <!-- Thêm / sửa bán thành phẩm -->
@@ -629,7 +649,7 @@
     window.addEventListener('hashchange', applyView);
     function openSettings() { $('settingsOverlay').classList.remove('hidden'); }
     function closeSettings() { $('settingsOverlay').classList.add('hidden'); }
-    ['settingsOverlay', 'matOverlay', 'semiOverlay', 'menuOverlay'].forEach(id => $(id).addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); }));
+    ['settingsOverlay', 'matOverlay', 'semiOverlay', 'menuOverlay', 'prodOverlay'].forEach(id => $(id).addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); }));
     function scrollToList() { $('listPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     function scrollToForm() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
@@ -933,6 +953,69 @@
         if (!confirm(`Xóa "${editMat.name}"?` + (used.length ? `\n\n⚠ Đang nằm trong công thức của ${used.length} bán thành phẩm (${used.slice(0, 5).join(', ')}${used.length > 5 ? '...' : ''}). Các công thức này vẫn giữ nguyên.` : ''))) return;
         try { await api('deleteMaterial', { id: editMat.id }); entries = entries.filter(e => !(e.type === 'MATERIAL' && e.id === editMat.id)); saveEntries(); closeMat(); await fetchMaster(); showToast_('Đã xóa'); }
         catch (e) { alert('❌ ' + e.message); }
+    }
+
+    /* ---------- Thêm nguyên vật liệu từ sheet Products ---------- */
+    let prodRes = [], prodSel = {}, prodTimer = null, prodSeq = 0;
+    function openProd() {
+        closeAddMenu(); prodRes = []; prodSel = {}; $('prodQ').value = ''; $('prodList').innerHTML = '';
+        $('prodHint').textContent = 'Gõ ít nhất 2 ký tự để tìm.'; prodUpdateBtn();
+        $('prodOverlay').classList.remove('hidden'); setTimeout(() => $('prodQ').focus(), 50);
+    }
+    function closeProd() { $('prodOverlay').classList.add('hidden'); }
+    function prodUpdateBtn() { const n = Object.keys(prodSel).length; const b = $('prodAddBtn'); b.disabled = !n; b.textContent = n ? `Thêm ${n} mục vào danh sách` : 'Thêm vào danh sách'; }
+    $('prodQ').addEventListener('input', function () {
+        clearTimeout(prodTimer); const q = this.value.trim();
+        if (q.length < 2) { prodRes = []; renderProd(); $('prodHint').textContent = 'Gõ ít nhất 2 ký tự để tìm.'; return; }
+        prodTimer = setTimeout(() => searchProd(q), 350);
+    });
+    async function searchProd(q) {
+        const seq = ++prodSeq; $('prodHint').textContent = '⏳ Đang tìm trong Products...';
+        try {
+            const r = await api('searchProducts', { q, limit: 50 });
+            if (seq !== prodSeq) return;
+            prodRes = r.results || []; renderProd();
+            $('prodHint').textContent = prodRes.length ? `Tìm thấy ${prodRes.length} sản phẩm${prodRes.length >= 50 ? ' (hiện 50 đầu, gõ cụ thể hơn)' : ''}.` : 'Không thấy sản phẩm nào. Kiểm tra đã tải file Products ở ⚙️ Cài đặt chưa.';
+        } catch (e) { if (seq === prodSeq) $('prodHint').textContent = '❌ ' + e.message; }
+    }
+    function renderProd() {
+        $('prodList').innerHTML = prodRes.map((p, i) => {
+            const sel = prodSel[p.productId], added = !!p.addedId;
+            const sub = [p.productId, p.barcode, p.uom, p.inventory == null ? null : 'INV ' + fmt(p.inventory, 2)].filter(Boolean).map(esc_).join(' · ');
+            return `<label class="prod-row${added ? ' added' : ''}" style="margin:0;color:var(--text)"><input type="checkbox" data-i="${i}"${sel ? ' checked' : ''}${added ? ' disabled' : ''}>`
+                + `<span class="pi"><span class="pn">${esc_(p.name)}</span>${added ? ' <span class="tag">Đã có</span>' : ''}<br><span class="ps">${sub}</span></span>`
+                + (added ? '' : `<input class="input pm" type="number" inputmode="decimal" placeholder="MOQ" data-m="${i}" value="${sel && sel.moq != null ? esc_(sel.moq) : ''}">`) + `</label>`;
+        }).join('');
+        prodUpdateBtn();
+    }
+    $('prodList').addEventListener('change', function (e) {
+        const t = e.target; if (t.dataset.i === undefined) return;
+        const p = prodRes[+t.dataset.i], row = t.closest('.prod-row'), m = row.querySelector('.pm');
+        if (t.checked) prodSel[p.productId] = { productId: p.productId, moq: m && m.value !== '' ? m.value : null }; else delete prodSel[p.productId];
+        prodUpdateBtn();
+    });
+    $('prodList').addEventListener('input', function (e) {
+        const t = e.target; if (t.dataset.m === undefined) return;
+        const p = prodRes[+t.dataset.m]; if (prodSel[p.productId]) prodSel[p.productId].moq = t.value !== '' ? t.value : null;
+    });
+    function prodToggleAll() {
+        const open = prodRes.filter(p => !p.addedId); if (!open.length) return;
+        const all = open.every(p => prodSel[p.productId]);
+        open.forEach(p => { if (all) delete prodSel[p.productId]; else if (!prodSel[p.productId]) prodSel[p.productId] = { productId: p.productId, moq: null }; });
+        renderProd();
+    }
+    async function addFromProducts() {
+        const items = Object.values(prodSel); if (!items.length) return;
+        const btn = $('prodAddBtn'); btn.disabled = true; btn.textContent = '⏳ Đang lưu vào Sheet...';
+        try {
+            const r = await api('addMaterialsFromProducts', { items, section: $('prodSec').value });
+            const n = (r.added || []).length + (r.reactivated || []).length, sk = (r.skipped || []).length;
+            closeProd(); await fetchMaster();   // đồng bộ lại từ Sheet + lưu bản offline trên máy
+            const first = (r.added || [])[0] || (r.reactivated || [])[0];
+            if (n === 1 && first) selectItem('MATERIAL', first.id);
+            else if (n) { tab = $('prodSec').value; renderTable(); }
+            showToast_(`Đã thêm ${n} nguyên vật liệu` + (sk ? ` · bỏ qua ${sk} (đã có)` : ''));
+        } catch (e) { alert('❌ ' + e.message); prodUpdateBtn(); }
     }
 
     let editSemi = null;
