@@ -520,7 +520,7 @@
         <div class="panel">
             <div class="panel-head"><h2>Lịch Sử Kiểm Đếm (lưu 4 tuần)</h2><div class="btn-row"><button class="btn btn-dark" onclick="loadHist()">🔄 Tải lại</button></div></div>
             <p id="histStatus" class="summary"></p>
-            <div class="filters"><div class="f"><label for="histStore">🏪 Lọc theo cửa hàng</label><select id="histStore" class="input"><option value="">Tất cả cửa hàng</option></select></div></div>
+            <div class="filters hidden"><div class="f"><label for="histStore">🏪 Lọc theo cửa hàng</label><select id="histStore" class="input"><option value="">Tất cả cửa hàng</option></select></div></div>
             <div class="table-wrap"><table><thead><tr><th>Ngày kiểm</th><th class="c">Cửa hàng</th><th>Nhân viên</th><th class="c">Số mục đã nhập</th><th class="c th-var">Var cost</th><th class="c">Còn lại</th><th></th></tr></thead><tbody id="histList"></tbody></table></div>
             <div id="histEmpty" class="empty hidden">Chưa có đợt kiểm nào.</div>
         </div>
@@ -589,8 +589,14 @@
 <div id="settingsOverlay" class="overlay no-print hidden"><div class="panel modal">
     <div class="modal-head"><h3>⚙️ Cài đặt</h3><button class="btn btn-icon" style="width:34px;padding:6px 0" onclick="closeSettings()">✕</button></div>
     <div class="upload-box">
+        <h4>🏪 Cửa hàng của bạn</h4>
+        <p>Mỗi cửa hàng có dữ liệu sản phẩm (tồn kho INV, mã vạch) và lịch sử kiểm đếm <b>riêng</b>. Nhập số cửa hàng trước khi tải file.</p>
+        <input type="text" id="storeSet" class="input input-bold" inputmode="numeric" maxlength="20" placeholder="Nhập số cửa hàng..." autocomplete="off">
+        <p id="storeInfo" class="hint" style="margin:8px 0 0"></p>
+    </div>
+    <div class="upload-box">
         <h4>Cập nhật Database sản phẩm</h4>
-        <p>Tải lên file Excel dữ liệu gốc (Group, Category, Sub Category, Product ID, Short Name, <b>Inventory</b>, Base UOM Name, Base Upc) để cập nhật danh mục, tồn kho (INV) và mã vạch. Mỗi lần tải sẽ <b>thay toàn bộ</b> sheet Products.</p>
+        <p>Tải lên file Excel dữ liệu gốc (Group, Category, Sub Category, Product ID, Short Name, <b>Inventory</b>, Base UOM Name, Base Upc) để cập nhật danh mục, tồn kho (INV) và mã vạch. Mỗi lần tải sẽ <b>thay toàn bộ</b> dữ liệu sản phẩm của <b>cửa hàng đang chọn</b> (cửa hàng khác không bị ảnh hưởng).</p>
         <input type="file" id="importFileInput" accept=".xlsx,.xls" class="hidden">
         <button id="btnImport" class="btn btn-indigo btn-block" onclick="$('importFileInput').click()">📤 TẢI FILE EXCEL LÊN</button>
         <div id="importProgress" class="progress hidden"></div>
@@ -618,11 +624,15 @@
     try { const v = JSON.parse(ls(LS_KEY)); if (v) { entries = v.entries || []; clientId = v.clientId || null; } } catch (e) {}
     const saveEntries = () => ls(LS_KEY, JSON.stringify({ entries, clientId }));
 
+    /* ---------- Số cửa hàng: mỗi cửa hàng có dữ liệu product + lịch sử riêng ---------- */
+    const cleanStore_ = v => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    const storeNo_ = () => cleanStore_(ls('mtoz_store'));
+
     /* ---------- API ---------- */
     function apiUrl() { return API_URL; }
     async function api(action, payload) {
         const url = apiUrl(); if (!url) throw new Error('Chưa cấu hình API_URL trong code.');
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: ACCESS_TOKEN }, payload || {})) });
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token: ACCESS_TOKEN, storeNo: storeNo_() }, payload || {})) });
         const j = JSON.parse(await res.text()); if (!j.ok) throw new Error(j.error || 'Lỗi không rõ'); return j.data;
     }
     const scriptPromises = {};
@@ -647,7 +657,7 @@
         if (v === 'report') loadHist(); window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', applyView);
-    function openSettings() { $('settingsOverlay').classList.remove('hidden'); }
+    function openSettings() { $('settingsOverlay').classList.remove('hidden'); $('storeSet').value = storeNo_(); refreshStoreInfo_(); }
     function closeSettings() { $('settingsOverlay').classList.add('hidden'); }
     ['settingsOverlay', 'matOverlay', 'semiOverlay', 'menuOverlay', 'prodOverlay'].forEach(id => $(id).addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); }));
     function scrollToList() { $('listPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -655,11 +665,13 @@
 
     /* ---------- Danh mục ---------- */
     async function fetchMaster() {
+        const ck = 'mtoz_db' + (storeNo_() ? '_' + storeNo_() : '');   // bản offline riêng từng cửa hàng (vì INV khác nhau)
         try {
-            DB = await api('bootstrap'); ls('mtoz_db', JSON.stringify(DB));
-            setSync_(`✅ ${DB.materials.length} NL · ${DB.semis.length} BTP`, 'chip-ok');
+            DB = await api('bootstrap'); ls(ck, JSON.stringify(DB));
+            const warn = !storeNo_() ? ' · chưa nhập số cửa hàng' : (DB.products && !DB.products.count ? ' · CH ' + storeNo_() + ' chưa tải file product' : '');
+            setSync_(`${warn ? '⚠️' : '✅'} ${DB.materials.length} NL · ${DB.semis.length} BTP${warn}`, warn ? 'chip-wait' : 'chip-ok');
         } catch (err) {
-            try { const c = JSON.parse(ls('mtoz_db')); if (c) DB = c; } catch (e) {}
+            try { const c = JSON.parse(ls(ck)); if (c) DB = c; } catch (e) {}
             setSync_(DB.materials.length ? '⚠️ Offline (dùng bản đã lưu)' : '❌ ' + err.message.slice(0, 40), DB.materials.length ? 'chip-wait' : 'chip-err');
         }
         if (DB.materials.length) { entries = entries.filter(e => findItem(e.type, e.id)); saveEntries(); }
@@ -860,6 +872,7 @@
     }
     async function preview() {
         if (!entries.length) { showToast_('Chưa có số liệu để xem'); return; }
+        if (!storeNo_()) { go('check'); alert('Vui lòng nhập Số Cửa Hàng!'); scrollToForm(); $('storeNo').focus(); return; }
         try {
             showToast_('Đang tính...'); const r = await api('preview', { entries: payload() });
             pv = { res: r, sig: JSON.stringify(payload()) }; renderPreview(); go('preview');
@@ -868,7 +881,7 @@
     async function submitCount() {
         const counter = $('counter').value.trim(), countDate = $('countDate').value;
         if (!counter) { go('check'); alert('Vui lòng nhập Tên Nhân Viên Kiểm Đếm!'); scrollToForm(); $('counter').focus(); return; }
-        const storeNo = $('storeNo').value.trim();
+        const storeNo = storeNo_();
         if (!storeNo) { go('check'); alert('Vui lòng nhập Số Cửa Hàng!'); scrollToForm(); $('storeNo').focus(); return; }
         if (!countDate) { go('check'); alert('Vui lòng chọn Ngày Kiểm Đếm!'); return; }
         if (!entries.length) { alert('Chưa có số liệu nào!'); return; }
@@ -894,7 +907,8 @@
     /* ---------- Lịch sử ---------- */
     let histAll = [];
     async function loadHist() {
-        $('histStatus').textContent = '⏳ Đang tải...';
+        if (!storeNo_()) { histAll = []; renderHist(); $('histStatus').textContent = 'Hãy nhập Số Cửa Hàng ở ⚙️ Cài đặt để xem lịch sử.'; return; }
+        $('histStatus').textContent = '⏳ Đang tải lịch sử cửa hàng ' + storeNo_() + '...';
         try { histAll = (await api('listSessions')).sessions; renderHist(); }
         catch (e) { $('histStatus').textContent = '❌ ' + e.message; }
     }
@@ -903,7 +917,7 @@
         const stores = [...new Set(histAll.map(s => s.storeNo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
         sel.innerHTML = '<option value="">Tất cả cửa hàng</option>' + stores.map(x => `<option value="${esc_(x)}">Cửa hàng ${esc_(x)}</option>`).join(''); sel.value = stores.includes(keep) ? keep : '';
         const list = histAll.filter(s => !sel.value || s.storeNo === sel.value);
-        $('histStatus').textContent = list.length + ' đợt' + (sel.value ? ' của cửa hàng ' + sel.value : '');
+        $('histStatus').textContent = list.length + ' đợt' + ' của cửa hàng ' + storeNo_();
         $('histEmpty').classList.toggle('hidden', list.length > 0);
         $('histList').innerHTML = list.map(s => `<tr><td class="name strong" data-label="Ngày kiểm">${esc_(s.countDate)}</td><td class="c strong" data-label="Cửa hàng">${s.storeNo ? esc_(s.storeNo) : '—'}</td><td data-label="Nhân viên">${esc_(s.counter)}</td><td class="c" data-label="Số mục đã nhập">${s.entered}</td><td class="c ${cls(s.totalVarCost)}" data-label="Var cost">${fmt(s.totalVarCost)}</td><td class="c" data-label="Còn lại">${s.daysLeft} ngày</td><td class="delc"><button class="btn btn-green" style="padding:6px 10px" onclick="openSession('${esc_(s.id)}')">Xem</button> <button class="del" onclick="delSession('${esc_(s.id)}')">✕</button></td></tr>`).join('');
     }
@@ -970,12 +984,13 @@
         prodTimer = setTimeout(() => searchProd(q), 350);
     });
     async function searchProd(q) {
-        const seq = ++prodSeq; $('prodHint').textContent = '⏳ Đang tìm trong Products...';
+        if (!storeNo_()) { $('prodHint').textContent = 'Hãy nhập Số Cửa Hàng ở ⚙️ Cài đặt trước.'; return; }
+        const seq = ++prodSeq; $('prodHint').textContent = '⏳ Đang tìm trong dữ liệu product của CH ' + storeNo_() + '...';
         try {
             const r = await api('searchProducts', { q, limit: 50 });
             if (seq !== prodSeq) return;
             prodRes = r.results || []; renderProd();
-            $('prodHint').textContent = prodRes.length ? `Tìm thấy ${prodRes.length} sản phẩm${prodRes.length >= 50 ? ' (hiện 50 đầu, gõ cụ thể hơn)' : ''}.` : 'Không thấy sản phẩm nào. Kiểm tra đã tải file Products ở ⚙️ Cài đặt chưa.';
+            $('prodHint').textContent = prodRes.length ? `Tìm thấy ${prodRes.length} sản phẩm${prodRes.length >= 50 ? ' (hiện 50 đầu, gõ cụ thể hơn)' : ''}.` : (r.needsImport ? `Cửa hàng ${storeNo_()} chưa tải file product. Vào ⚙️ Cài đặt để tải file Excel.` : 'Không thấy sản phẩm nào trong dữ liệu của cửa hàng ' + storeNo_() + '.');
         } catch (e) { if (seq === prodSeq) $('prodHint').textContent = '❌ ' + e.message; }
     }
     function renderProd() {
@@ -1089,8 +1104,17 @@
 
     $('importFileInput').addEventListener('change', async function (e) {
         const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-        const btn = $('btnImport'); btn.disabled = true; showProgress_('importProgress', '⏳ Đang đọc file Excel...', 'info');
+        const storeNo = storeNo_();
+        if (!storeNo) { showProgress_('importProgress', '❌ Hãy nhập Số Cửa Hàng ở trên trước khi tải file.', 'error'); $('storeSet').focus(); return; }
+        const btn = $('btnImport'); btn.disabled = true; showProgress_('importProgress', '⏳ Đang kiểm tra cửa hàng ' + storeNo + '...', 'info');
         try {
+            // hỏi xác nhận để tránh gõ nhầm số cửa hàng rồi ghi đè dữ liệu cửa hàng khác
+            const info = await api('productInfo', { storeNo });
+            const q = info.exists && info.count
+                ? `Tải file này cho CỬA HÀNG ${storeNo}?\n\nCửa hàng ${storeNo} đang có ${fmt(info.count)} sản phẩm${info.lastImportAt ? ' (cập nhật ' + fmtTime_(info.lastImportAt) + ')' : ''}. Dữ liệu cũ của cửa hàng này sẽ bị THAY TOÀN BỘ (cửa hàng khác không bị ảnh hưởng).`
+                : `Cửa hàng ${storeNo} chưa có dữ liệu product.\n\nTạo mới dữ liệu cho CỬA HÀNG ${storeNo} từ file này?\n(Kiểm tra lại số cửa hàng có đúng không.)`;
+            if (!confirm(q)) { showProgress_('importProgress', 'Đã huỷ, chưa thay đổi gì.', 'info'); return; }
+            showProgress_('importProgress', '⏳ Đang đọc file Excel...', 'info');
             const raw = await readSheetRows_(file, /product|sheet1/i); if (!raw.length) throw new Error('File không có dữ liệu.');
             const nm = {}; Object.keys(raw[0]).forEach(k => nm[normKey_(k)] = k);
             if (!(nm.productid || nm.baseupc || nm.shortname)) throw new Error('Không thấy các cột Product ID / Short Name / Base Upc.');
@@ -1100,17 +1124,40 @@
             const CH = 1500; let done = 0;
             for (let i = 0; i < rows.length; i += CH) {
                 showProgress_('importProgress', `⏳ Đang cập nhật ${Math.min(i + CH, rows.length)}/${rows.length} sản phẩm...`, 'info');
-                await api('importProducts', { rows: rows.slice(i, i + CH), reset: i === 0, done: i + CH >= rows.length }); done += Math.min(CH, rows.length - i);
+                await api('importProducts', { storeNo, rows: rows.slice(i, i + CH), reset: i === 0, done: i + CH >= rows.length }); done += Math.min(CH, rows.length - i);
             }
-            showProgress_('importProgress', `✅ Đã cập nhật ${done} sản phẩm (thay toàn bộ Products).`, 'success'); fetchMaster();
+            showProgress_('importProgress', `✅ Đã cập nhật ${done} sản phẩm cho cửa hàng ${storeNo}.`, 'success'); fetchMaster(); refreshStoreInfo_();
         } catch (err) { showProgress_('importProgress', '❌ ' + err.message, 'error'); } finally { btn.disabled = false; }
     });
 
     /* ---------- Khởi động ---------- */
-    $('storeNo').value = ls('mtoz_store') || ''; $('storeNo').addEventListener('input', function () { ls('mtoz_store', this.value.trim()); });
+    function fmtTime_(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); }
+    async function refreshStoreInfo_() {
+        const el = $('storeInfo'), s = storeNo_();
+        if (!s) { el.textContent = 'Chưa nhập số cửa hàng.'; return; }
+        el.textContent = '⏳ Đang kiểm tra dữ liệu cửa hàng ' + s + '...';
+        try {
+            const p = await api('productInfo');
+            if (s !== storeNo_()) return;   // đã đổi cửa hàng trong lúc chờ
+            el.textContent = p.exists && p.count ? `✅ CH ${s}: ${fmt(p.count)} sản phẩm${p.lastImportAt ? ' · cập nhật ' + fmtTime_(p.lastImportAt) : ''}` : `⚠️ CH ${s} chưa tải file product. Hãy tải file Excel ở bên dưới.`;
+        } catch (e) { el.textContent = '❌ ' + e.message; }
+    }
+    async function onStoreChanged_() {
+        pv = null; if (location.hash.slice(1) === 'preview') go('check');   // bản xem tạm cũ tính theo tồn kho cửa hàng khác
+        refreshStoreInfo_(); await fetchMaster();
+        if (location.hash.slice(1) === 'report') loadHist();
+    }
+    // ô "Số Cửa Hàng" trong form kiểm đếm và ô trong Cài đặt dùng chung 1 giá trị
+    ['storeNo', 'storeSet'].forEach(id => {
+        const el = $(id), other = $(id === 'storeNo' ? 'storeSet' : 'storeNo');
+        el.value = storeNo_();
+        el.addEventListener('input', function () { const v = cleanStore_(this.value); if (this.value !== v) this.value = v; ls('mtoz_store', v); other.value = v; });
+        el.addEventListener('change', onStoreChanged_);
+    });
     $('counter').value = ls('mtoz_counter') || ''; $('counter').addEventListener('input', function () { ls('mtoz_counter', this.value.trim()); });
     $('countDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     updateThemeButton(); renderTable(); applyView(); fetchMaster();
+    if (!storeNo_()) { openSettings(); setTimeout(() => $('storeSet').focus(), 150); }   // lần đầu: nhập số cửa hàng trước
     window.addEventListener('load', () => setTimeout(() => loadScript_(QR_URL, 'Html5Qrcode').catch(() => {}), 800));
 </script>
 </body>
