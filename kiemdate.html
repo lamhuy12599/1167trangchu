@@ -1082,6 +1082,13 @@
             </tr>`).join('');
     }
 
+    // Khóa trùng: số cửa hàng + khu vực + sản phẩm (barcode, không có barcode thì dùng tên) + ngày hết hạn
+    function dedupKey_(it) {
+        const bc = normalizeBarcode_(it.barcode);
+        const prod = bc ? 'b:' + bc : 'n:' + normText_(it.name).replace(/[^a-z0-9]/g, '');
+        return [String(it.store || '').replace(/\D/g, ''), normText_(it.area).replace(/[^a-z0-9]/g, ''), prod, String(it.expiryDate || '').trim()].join('|');
+    }
+
     function addItem() {
         const employeeName = $('employeeName').value.trim();
         const barcode = $('barcode').value.trim();
@@ -1102,11 +1109,16 @@
         const p2 = v => String(v).padStart(2, '0');
         const timestamp = `${p2(now.getDate())}/${p2(now.getMonth() + 1)}/${now.getFullYear()} ${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
 
-        dateInventory.push({
+        const newItem = {
             barcode, name, quantity, expiryDate, pullType,
             pullDate: calculatePullDate(expiryDate, pullType),
             employeeName, area, store, timestamp, returnPolicy: currentReturnPolicy
-        });
+        };
+        // Trùng đủ 4 điều kiện (cùng cửa hàng + khu vực + sản phẩm + ngày hết hạn) -> thay bằng dữ liệu mới nhất
+        const dupKey = dedupKey_(newItem);
+        const dupIdx = dateInventory.findIndex(it => dedupKey_(it) === dupKey);
+        if (dupIdx !== -1) dateInventory.splice(dupIdx, 1);
+        dateInventory.push(newItem);
         applySort();
         saveInventory_();
         renderTable();
@@ -1119,7 +1131,7 @@
         setMemoryHint_("");
         setPolicy_("-");
         hideSuggest_();
-        showToast_(`✅ Đã ghi nhận · ${dateInventory.length} dòng chờ gửi`);
+        showToast_((dupIdx !== -1 ? '🔄 Đã cập nhật dòng trùng' : '✅ Đã ghi nhận') + ` · ${dateInventory.length} dòng chờ gửi`);
         if (navigator.vibrate) navigator.vibrate(40);
         // Trên điện thoại: không bật bàn phím, chỉ cuộn về ô barcode để quét tiếp
         if (window.matchMedia('(pointer:coarse)').matches) $('barcode').scrollIntoView({ block: 'center' });
@@ -1264,7 +1276,7 @@
             const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
             reportLoadedAt = time + ' ' + new Date().toLocaleDateString('vi-VN');
             renderReport();
-            setReportStatus_(`✅ Cập nhật lúc ${time}` + (json.purged ? ` · đã xóa ${json.purged} dòng hết date` : ''), 'chip-ok');
+            setReportStatus_(`✅ Cập nhật lúc ${time}` + (json.purged ? ` · đã xóa ${json.purged} dòng hết date` : '') + (json.deduped ? ` · gộp ${json.deduped} dòng trùng` : ''), 'chip-ok');
         } catch (err) {
             console.error(err);
             setReportStatus_('❌ Không tải được báo cáo: ' + err.message, 'chip-err');
