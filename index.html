@@ -54,6 +54,24 @@
     .btn{ border:0; border-radius:10px; padding:9px 14px; font-weight:600; color:#fff; background:#52525b; }
     .btn:active{ opacity:.8; }
     .btn-ghost{ background:rgba(255,255,255,.14); color:#d1fae5; }
+    .btn-ghost.logged{ background:rgba(52,211,153,.3); color:#fff; }
+    .btn-green{ background:var(--green); }
+    .btn-red{ background:var(--red); }
+    .btn-block{ width:100%; padding:12px 14px; }
+    .btn[disabled]{ opacity:.6; cursor:default; }
+    .hidden{ display:none !important; }
+
+    /* Form đăng nhập */
+    .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+    .field label{ font-weight:600; font-size:13px; }
+    .field input{
+        width:100%; background:var(--input); color:var(--text); border:1px solid var(--border);
+        border-radius:10px; padding:11px 12px; font-size:16px;
+    }
+    .field input:focus{ outline:2px solid var(--green); border-color:var(--green); }
+    .msg{ min-height:18px; margin:0 0 10px; font-size:13px; color:var(--red); }
+    .who{ margin:0 0 14px; color:var(--muted); }
+    .who b{ color:var(--text); }
 
     /* Trang chủ: thẻ giống "home-card" của Kiểm Date */
     .home-grid{ display:grid; grid-template-columns:1fr; gap:16px; max-width:900px; margin:20px auto; }
@@ -132,6 +150,7 @@
             </div>
         </div>
         <div class="top-actions">
+            <button id="settingsBtn" class="btn btn-ghost" type="button" aria-label="Cài đặt">⚙️<span class="lbl"> Cài đặt</span></button>
             <button id="themeToggleBtn" class="btn btn-ghost" type="button" onclick="toggleTheme()">🌙<span class="lbl"> Chế độ tối</span></button>
         </div>
     </header>
@@ -178,6 +197,13 @@
             <span class="t">Camera timestamp</span>
             <span class="d">Chụp ảnh báo cáo kèm giờ &amp; địa chỉ</span>
         </a>
+
+        <!-- Tính năng ẩn: chỉ hiện sau khi đăng nhập (data-feature khớp cột "features" trong sheet Users) -->
+        <a href="mtoz.html" class="home-card hidden" data-feature="mtoz">
+            <span class="ico">📦</span>
+            <span class="t">Kiểm đếm MTOz</span>
+            <span class="d">Kiểm đếm nguyên liệu &amp; bán thành phẩm</span>
+        </a>
     </section>
 
     <div class="footer">&copy; 2026 made by LamHuy</div>
@@ -197,6 +223,34 @@
             <a href="7cafe.html" class="sheet-option">
                 <span class="sheet-icon">☕</span>7Cafe recap
             </a>
+        </div>
+    </div>
+</div>
+
+<!-- Cửa sổ Cài đặt / Đăng nhập -->
+<div class="overlay hidden" id="loginOverlay">
+    <div class="panel modal">
+        <div class="modal-head">
+            <h3>⚙️ Cài đặt</h3>
+            <button type="button" class="btn" id="loginClose" aria-label="Đóng">✕</button>
+        </div>
+
+        <form id="loginForm" autocomplete="on">
+            <div class="field">
+                <label for="loginUser">Tài khoản</label>
+                <input id="loginUser" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+            </div>
+            <div class="field">
+                <label for="loginPass">Mật khẩu</label>
+                <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <p class="msg" id="loginMsg" role="alert"></p>
+            <button type="submit" class="btn btn-green btn-block" id="loginSubmit">Đăng nhập</button>
+        </form>
+
+        <div id="loggedBox" class="hidden">
+            <p class="who">Đang đăng nhập: <b id="whoName"></b></p>
+            <button type="button" class="btn btn-red btn-block" id="logoutBtn">Đăng xuất</button>
         </div>
     </div>
 </div>
@@ -224,6 +278,107 @@
         cancel.addEventListener('click', close);
         overlay.addEventListener('click', function(e){ if (e.target === overlay) close(); });
         document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+    })();
+
+    /* ============ ĐĂNG NHẬP (backend: Google Apps Script + Google Sheet) ============ */
+    // Dán URL Web App sau khi Deploy file hub-backend.gs (dạng https://script.google.com/macros/s/.../exec)
+    var HUB_API = "https://script.google.com/macros/s/AKfycbzQj1ADrFFHyaCPARFNXzs5aBicbgVFklN6w8XEMzOMwAMH-eVly-mkAcBzyPEgtFoR2g/exec";
+    var SESSION_KEY = 'hub_session';
+
+    function loadSession() {
+        try {
+            var s = JSON.parse(localStorage.getItem(SESSION_KEY));
+            if (s && s.token && s.exp > Date.now()) return s;
+        } catch (e) {}
+        return null;
+    }
+    function saveSession(s) { try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} }
+    function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
+    function hubApi(action, payload) {
+        if (!HUB_API || HUB_API.indexOf('https://') !== 0) {
+            return Promise.reject(new Error('Chưa cấu hình HUB_API trong index.html.'));
+        }
+        return fetch(HUB_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+        }).then(function (r) { return r.text(); }).then(function (t) {
+            var j = JSON.parse(t);
+            if (!j.ok) { var err = new Error(j.error || 'Lỗi không rõ'); err.server = true; throw err; }
+            return j.data;
+        });
+    }
+
+    function canUse(session, feature) {
+        if (!session) return false;
+        var f = session.features || [];
+        return f.indexOf('*') !== -1 || f.indexOf(feature) !== -1;
+    }
+
+    // Hiện / ẩn thẻ tính năng ẩn và cập nhật nút Cài đặt theo trạng thái đăng nhập
+    function applyAccess() {
+        var s = loadSession();
+        var cards = document.querySelectorAll('[data-feature]');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('hidden', !canUse(s, cards[i].getAttribute('data-feature')));
+        }
+        document.getElementById('settingsBtn').classList.toggle('logged', !!s);
+        document.getElementById('loginForm').classList.toggle('hidden', !!s);
+        document.getElementById('loggedBox').classList.toggle('hidden', !s);
+        document.getElementById('whoName').textContent = s ? (s.name || s.user || '') : '';
+    }
+
+    (function () {
+        var overlay = document.getElementById('loginOverlay');
+        var form = document.getElementById('loginForm');
+        var userEl = document.getElementById('loginUser');
+        var passEl = document.getElementById('loginPass');
+        var msg = document.getElementById('loginMsg');
+        var submit = document.getElementById('loginSubmit');
+
+        function open() {
+            msg.textContent = '';
+            overlay.classList.remove('hidden');
+            if (!loadSession()) setTimeout(function () { userEl.focus(); }, 50);
+        }
+        function close() { overlay.classList.add('hidden'); passEl.value = ''; }
+
+        document.getElementById('settingsBtn').addEventListener('click', open);
+        document.getElementById('loginClose').addEventListener('click', close);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var u = userEl.value.trim(), p = passEl.value;
+            if (!u || !p) { msg.textContent = 'Nhập tài khoản và mật khẩu.'; return; }
+            msg.textContent = ''; submit.disabled = true; submit.textContent = 'Đang đăng nhập...';
+            hubApi('login', { username: u, password: p }).then(function (d) {
+                saveSession({ token: d.token, exp: d.exp, name: d.name, user: u, features: d.features || [] });
+                applyAccess(); close();
+            }).catch(function (err) {
+                msg.textContent = err.server || /HUB_API/.test(err.message)
+                    ? err.message : 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+            }).then(function () { submit.disabled = false; submit.textContent = 'Đăng nhập'; passEl.value = ''; });
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            clearSession(); applyAccess(); close();
+        });
+    })();
+
+    applyAccess();
+
+    // Kiểm tra lại phiên với backend (tài khoản bị khóa / hết hạn thì tự đăng xuất; mất mạng thì giữ nguyên)
+    (function () {
+        var s = loadSession();
+        if (!s) { clearSession(); return; }
+        hubApi('verify', { token: s.token }).then(function (d) {
+            s.features = d.features || []; s.name = d.name || s.name; saveSession(s); applyAccess();
+        }).catch(function (err) {
+            if (err.server) { clearSession(); applyAccess(); }
+        });
     })();
 </script>
 </body>
