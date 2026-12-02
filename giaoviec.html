@@ -36,7 +36,6 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 .home-card:active{background:var(--soft)}
 @media (hover:hover){.home-card:hover{border-color:var(--green)}}
 .home-card .ico{font-size:40px;line-height:1}.home-card .t{font-size:20px;font-weight:700}.home-card .d{color:var(--muted)}
-.back{margin:0 0 12px}
 /* Danh sách công việc theo tuần */
 .weekbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .weekbar .input{width:auto;max-width:100%;min-width:220px}
@@ -93,7 +92,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <div class="container">
   <header class="topbar">
     <div class="brand">
-      <button id="bLogo" aria-label="Về trang chính" title="Về trang chính" style="display:block;line-height:0;flex-shrink:0;border:0;background:none;padding:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven" width="48" height="48"></button>
+      <a id="bLogo" href="index.html" aria-label="Về trang chủ hệ thống" title="Về trang chủ hệ thống" style="display:block;line-height:0;flex-shrink:0;border:0;background:none;padding:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven" width="48" height="48"></a>
       <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Giao việc</span></h1><p id="sub">Giao việc theo sơ đồ kệ</p></div>
     </div>
     <div class="top-actions">
@@ -123,7 +122,6 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   </div>
 
   <div id="vTasks" class="hidden">
-    <button class="btn back" data-home>← Trở về</button>
     <div class="weekbar"><select class="input" id="wkSel" aria-label="Chọn tuần"></select><span class="sum" id="wkSum"></span></div>
     <div class="table-wrap"><table class="t"><thead><tr><th>Công việc</th><th>Người thực hiện</th><th>Hoàn thành</th></tr></thead><tbody id="tb"></tbody></table></div>
     <button class="btn g hidden" id="bAdd" style="margin-top:12px">＋ Thêm / sửa công việc</button>
@@ -131,7 +129,6 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   </div>
 
   <div id="vMap" class="hidden">
-    <button class="btn back" data-home>← Trở về</button>
     <p style="color:var(--muted);margin:0 0 8px">Bấm vào kệ để ghi công việc, bấm "Nhà vệ sinh" để ghi vệ sinh theo ngày. Bấm nhầm thì bấm 🗑 để xoá. Chọn tuần cũ để xem báo cáo.</p>
     <div class="weekbar"><select class="input" id="mwSel" aria-label="Chọn tuần"></select><span class="sum" id="mwSum"></span></div>
     <div class="legend" id="legend"></div>
@@ -433,7 +430,7 @@ function themeLabel() {
 themeLabel();
 
 $('bGo').onclick = enter; $('inStore').onkeydown = e => { if (e.key === 'Enter') enter(); };
-$('bHome').onclick = $('bLogo').onclick = goMain;
+$('bHome').onclick = goMain;
 $('bStore').onclick = () => { show('vStart'); $('inStore').focus(); };
 $('bFile').onclick = () => $('file').click(); $('file').onchange = onFile;
 $('bSet').onclick = () => {   // Cài đặt: tải lại sơ đồ nằm ở đây
@@ -449,7 +446,6 @@ $('bTasks').onclick = openTasks; $('bMap').onclick = openMap;
 $('bAdd').onclick = openManager;
 $('wkSel').onchange = () => loadWeek($('wkSel').value);
 $('mwSel').onchange = () => loadMapWeek($('mwSel').value).catch(e => toast('❌ ' + e.message));
-document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vHome'));
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.add('hidden'); };
 /* Mở lại app sau khi qua tuần mới: tự nạp danh sách tuần mới */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('vTasks').classList.contains('hidden') && WK && WK.week === WK.current && $('modal').classList.contains('hidden')) loadWeek(''); });
