@@ -1,6 +1,39 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<!-- Kiểm tra phiên đăng nhập hub: chưa đăng nhập / hết hạn / không có quyền "qa_expired" thì quay về trang chủ -->
+<style>html.auth-pending body{visibility:hidden}</style>
+<script>
+(function () {
+    var FEATURE = 'qa_expired', HOME = 'index.html', KEY = 'hub_session';
+    var HUB_API = "https://script.google.com/macros/s/AKfycbzQj1ADrFFHyaCPARFNXzs5aBicbgVFklN6w8XEMzOMwAMH-eVly-mkAcBzyPEgtFoR2g/exec";
+    var root = document.documentElement;
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.token && s.exp > Date.now()) return s; } catch (e) {} return null; }
+    function can(s) { var f = (s && s.features) || []; return f.indexOf('*') !== -1 || f.indexOf(FEATURE) !== -1; }
+    function deny(clear) {
+        if (clear) { try { localStorage.removeItem(KEY); } catch (e) {} }
+        root.classList.add('auth-pending');
+        location.replace(HOME);
+    }
+    var s = load();
+    if (!s) { return deny(true); }
+    if (!can(s)) { return deny(false); }
+    // Phiên hợp lệ trên máy: cho vào ngay, rồi xác thực lại với máy chủ ở nền
+    fetch(HUB_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'verify', token: s.token })
+    }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = JSON.parse(t);
+        if (!j.ok) { return deny(true); }               // tài khoản bị khóa / token hết hạn
+        s.features = j.data.features || [];
+        s.name = j.data.name || s.name;
+        try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+        if (!can(s)) { deny(false); }                    // bị thu hồi quyền
+    }).catch(function () { /* mất mạng: giữ nguyên phiên cục bộ */ });
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>QA Score & Expired List | 7-Eleven</title>
