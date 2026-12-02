@@ -396,12 +396,12 @@ function openDaily() {
   const upd = (day, p) => { let x = M.daily.find(d => d.day === day); if (!x) { x = { day, person: '', doneAt: '' }; M.daily.push(x); } Object.assign(x, p); };
   DAYS.forEach((nm, i) => {
     const day = i + 1, d = M.daily.find(x => x.day === day) || { day, person: '', doneAt: '' }, future = isCur && day > M.today;
-    const row = document.createElement('div'); row.className = 'drow' + (future ? ' off' : '');
+    const row = document.createElement('div'); row.className = 'drow';
     row.innerHTML = '<div><b>' + nm + '</b><small></small></div><input class="input" placeholder="Tên người thực hiện" maxlength="40"><button class="btn chk"></button>';
     row.querySelector('small').textContent = d.doneAt ? '✔ ' + fmt(d.doneAt) : dm(new Date(mon.getTime() + i * 864e5));
     const inp = row.querySelector('input'), b = row.querySelector('button'); inp.value = d.person;
-    inp.disabled = !isCur || future || !!d.doneAt;
-    b.className = 'btn chk' + (d.doneAt ? ' g' : ''); b.textContent = d.doneAt ? '✔' : '☐'; b.disabled = future; b.title = d.doneAt ? 'Bấm để bỏ hoàn thành' : 'Đánh dấu hoàn thành';
+    inp.disabled = !isCur || !!d.doneAt;   // điền tên trước được cho cả ngày chưa tới
+    b.className = 'btn chk' + (d.doneAt ? ' g' : ''); b.textContent = d.doneAt ? '✔' : '☐'; b.disabled = future; b.title = d.doneAt ? 'Bấm để bỏ hoàn thành' : future ? 'Chưa tới ngày, chưa thể check' : 'Đánh dấu hoàn thành';
     inp.onchange = async () => { try { await api('setDaily', { day, person: inp.value }); upd(day, { person: inp.value.trim() }); } catch (e) { toast('❌ ' + e.message); } };
     b.onclick = async () => {
       if (!isCur) return;
