@@ -55,9 +55,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 /* Sơ đồ kệ: nền sàn xanh xám, kệ nổi bật hơn, nhãn không có nền */
 .mapwrap{overflow:auto;background:var(--floor);border:1px solid var(--border);border-radius:16px;padding:8px}
 #grid{display:grid;gap:3px;min-width:1000px}
-.lb{background:var(--zone);color:var(--lbl);border:1.5px dashed var(--zone-b);border-radius:4px;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden}
-.sh{background:var(--shelf);color:var(--text);border:2px solid var(--shelf-b);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.25);font-size:10px;line-height:1.15;padding:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0}
-.sh b{font-size:11px}.sh i{font-style:normal;color:var(--muted)}.sh .who{color:var(--green);font-weight:700;margin-top:1px}
+.lb{background:var(--zone);color:var(--lbl);border:1.5px dashed var(--zone-b);border-radius:4px;font-weight:700;font-size:calc(11px*var(--k,1));overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden}
+.sh{background:var(--shelf);color:var(--text);border:2px solid var(--shelf-b);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.25);font-size:calc(10px*var(--k,1));line-height:1.15;padding:2px;overflow:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0}
+.sh b{font-size:calc(11px*var(--k,1))}.sh i{font-style:normal;color:var(--muted)}.sh .who{color:var(--green);font-weight:700;margin-top:1px}
 .sh.fresh{background:var(--fresh);border-color:var(--green)}.sh i{color:#5b6670}.dark .sh i{color:#b3bcc4}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px;color:var(--muted);font-size:12px;font-weight:600}
 .legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:var(--shelf);border:1.5px solid var(--shelf-b)}
@@ -298,7 +298,7 @@ function last(id) {   // thao tác mới nhất của kệ
 function fresh(id) { const s = ST[id + '|CLEAN']; return !!s && Date.now() - new Date(s.doneAt) < TWO_WEEKS; }   // quá 2 tuần tự về trắng
 function renderMap() {
   const g = $('grid'), L = LAYOUT; g.innerHTML = '';
-  g.style.gridTemplateColumns = 'repeat(' + L.cols + ',minmax(34px,1fr))'; g.style.gridTemplateRows = 'repeat(' + L.rows + ',17px)';
+  g.style.gridTemplateColumns = 'repeat(' + L.cols + ',minmax(40px,1fr))'; g.style.gridTemplateRows = 'repeat(' + L.rows + ',22px)';
   const place = (el, o) => { el.style.gridColumn = (o.c1 + 1) + '/' + (o.c2 + 2); el.style.gridRow = (o.r1 + 1) + '/' + (o.r2 + 2); g.appendChild(el); };
   L.labels.forEach(o => { const d = document.createElement('div'); d.className = 'lb'; d.textContent = o.t; place(d, o); });
   L.blocks.forEach(o => {
@@ -307,7 +307,18 @@ function renderMap() {
     const h = document.createElement('b'); h.textContent = o.name || o.code; b.appendChild(h);
     const c = document.createElement('i'); c.textContent = o.code; b.appendChild(c);
     if (s) { const w = document.createElement('span'); w.className = 'who'; w.textContent = s.person + ' · ' + fmt(s.doneAt); b.appendChild(w); }
-    b.onclick = () => openShelf(o); place(b, o);
+    b.title = (o.name || '') + ' ' + o.code; b.onclick = () => openShelf(o); place(b, o);
+  });
+  requestAnimationFrame(fitText);
+}
+/* Tự thu nhỏ chữ cho vừa từng ô; ô quá nhỏ thì ẩn dòng người làm (xem đầy đủ khi bấm vào kệ) */
+function fitText() {
+  document.querySelectorAll('#grid .sh, #grid .lb').forEach(el => {
+    const over = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+    let k = 1; el.style.setProperty('--k', 1);
+    while (over() && k > 0.6) { k = Math.round((k - 0.05) * 100) / 100; el.style.setProperty('--k', k); }
+    const w = el.querySelector('.who'); if (w && over()) { w.style.display = 'none'; }
+    while (over() && k > 0.5) { k = Math.round((k - 0.05) * 100) / 100; el.style.setProperty('--k', k); }
   });
 }
 function openShelf(o) {
