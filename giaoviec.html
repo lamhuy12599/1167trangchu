@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Giao Việc | 7-Eleven</title>
+<link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<style>
+/* Giao diện đồng bộ với webapp Kiểm date: nhẹ, không blur, không animation */
+:root{--bg:#eef2f0;--card:#fff;--text:#1f2a24;--muted:#66756d;--border:#dbe3de;--input:#fff;--soft:#f3f6f4;--green:#00843D;--green-d:#006c31;--red:#EE2E24;--fresh:#bdebcd;--tint-green:#ecfdf3}
+.dark{--bg:#0e1311;--card:#171d1a;--text:#e8efeb;--muted:#93a39a;--border:#2a342f;--input:#1f2723;--soft:#1f2723;--fresh:#1f5a36;--tint-green:#14301f;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}.hidden{display:none!important}
+.container{max-width:1280px;margin:0 auto;padding:16px}
+.topbar{background:#0f1a15;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:inset 0 3px 0 var(--green)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:48px;height:48px;border-radius:12px;background:#fff;padding:2px;object-fit:cover;flex-shrink:0}
+.brand h1{margin:0;font-size:17px;font-weight:700}.brand h1 .sep{color:var(--red)}.brand h1 .accent{color:#34d399}
+.brand p{margin:2px 0 0;color:#a1a1aa;font-size:12px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:600;color:#fff;background:#52525b;text-decoration:none;display:inline-block;text-align:center}
+.btn:active{opacity:.8}.btn:disabled{opacity:.5;pointer-events:none}
+.btn.g{background:var(--green)}.btn.r{background:var(--red)}
+.btn-ghost{background:rgba(255,255,255,.14);color:#d1fae5}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;max-width:520px;margin:0 auto 16px}
+.card h2{margin:0 0 6px;font-size:17px;font-weight:700}.card p{margin:0 0 12px;color:var(--muted)}
+.input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);outline:none;font-size:16px}
+.input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,132,61,.25)}
+.msg{margin-top:10px;font-weight:600;min-height:18px;color:var(--muted)}.msg.err{color:var(--red)}
+/* Trang chủ: thẻ lớn như Kiểm date */
+.home-grid{display:grid;grid-template-columns:1fr;gap:16px;max-width:900px;margin:20px auto}
+@media (min-width:700px){.home-grid{grid-template-columns:1fr 1fr}.home-grid .wide{grid-column:1/-1}}
+.home-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;color:var(--text);width:100%}
+.home-card:active{background:var(--soft)}
+@media (hover:hover){.home-card:hover{border-color:var(--green)}}
+.home-card .ico{font-size:40px;line-height:1}.home-card .t{font-size:20px;font-weight:700}.home-card .d{color:var(--muted)}
+.back{margin:0 0 12px}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{background:var(--green);color:#fff;text-align:left;padding:10px;font-weight:600;white-space:nowrap}
+.t td{padding:6px;border-bottom:1px solid var(--border)}
+.t input{border:1px solid transparent;background:transparent;width:100%;padding:8px;border-radius:8px;outline:0}
+.t input:focus{border-color:var(--green);background:var(--input)}
+.t td.x{width:44px;text-align:center}.x button{border:0;background:none;color:#f43f5e;font-weight:700;font-size:18px}
+.hint{font-size:12px;margin:4px 0 0;font-weight:600;color:var(--muted)}
+.mapwrap{overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:8px}
+#grid{display:grid;gap:2px;min-width:1000px}
+.lb{background:var(--soft);color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:4px;padding:2px;overflow:hidden}
+.sh{background:var(--card);border:1px solid var(--border);border-radius:6px;font-size:10px;line-height:1.15;padding:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0}
+.sh b{font-size:11px}.sh i{font-style:normal;color:var(--muted)}.sh .who{color:var(--green);font-weight:700;margin-top:1px}
+.sh.fresh{background:var(--fresh);border-color:var(--green)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.sheet{background:var(--card);border:1px solid var(--border);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;border-radius:16px;padding:18px}
+.sheet h2{font-size:16px}
+.job{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.job small{display:block;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;max-width:90vw;background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:60;box-shadow:0 6px 16px rgba(0,0,0,.3);text-align:center}
+@media screen and (max-width:767px){
+ body{font-size:15px}
+ .container{padding:10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .topbar{flex-wrap:nowrap;padding:10px 12px;margin-bottom:12px;border-radius:14px}
+ .brand img{width:40px;height:40px}.brand h1{font-size:14px;line-height:1.25}
+ .brand h1 .sep{display:none}.brand h1 .accent{display:block;font-size:12px}.brand p{display:none}
+ .top-actions{flex-wrap:nowrap;flex-shrink:0}.btn-ghost .lbl{display:none}
+ .btn{min-height:44px}.btn-ghost{min-width:44px;padding-left:0;padding-right:0}
+ .card{padding:14px;border-radius:14px}.input{min-height:44px}
+ .home-card{padding:20px}
+ .modal{align-items:flex-end;padding:0}.sheet{max-width:none;border-radius:18px 18px 0 0;max-height:92vh;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+ .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html" aria-label="Về trang chủ" title="Về trang chủ" style="display:block;line-height:0;flex-shrink:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven - về trang chủ" width="48" height="48"></a>
+      <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Giao việc</span></h1><p id="sub">Giao việc theo sơ đồ kệ</p></div>
+    </div>
+    <div class="top-actions">
+      <a href="index.html" class="btn btn-ghost">🏠<span class="lbl"> Trang chủ</span></a>
+      <button class="btn btn-ghost hidden" id="bStore">🏬<span class="lbl"> Đổi cửa hàng</span></button>
+      <button class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()">🌙<span class="lbl"> Chế độ tối</span></button>
+    </div>
+  </header>
+
+  <div id="vStart" class="card">
+    <h2>Nhập số cửa hàng</h2><p>Mỗi cửa hàng có sơ đồ kệ riêng.</p>
+    <input class="input" id="inStore" inputmode="numeric" maxlength="20" placeholder="Số cửa hàng, vd 1167" autocomplete="off">
+    <button class="btn g" id="bGo" style="margin-top:12px;width:100%">Vào</button><div class="msg" id="mStart"></div>
+  </div>
+
+  <div id="vUpload" class="card hidden">
+    <h2>Tải sơ đồ cửa hàng <span id="upStore"></span></h2>
+    <p>Chọn file Excel có sheet <b id="upSheet"></b>. Chỉ cần làm lần đầu (có thể tải lại sau).</p>
+    <button class="btn g" id="bFile" style="width:100%">📤 Chọn file Excel sơ đồ</button>
+    <input type="file" id="file" accept=".xlsx,.xls" class="hidden"><div class="msg" id="mUp"></div>
+  </div>
+
+  <div id="vHome" class="home-grid hidden">
+    <button class="home-card" id="bTasks"><span class="ico">📋</span><span class="t">Danh sách công việc</span><span class="d">Thêm, sửa công việc và người thực hiện</span></button>
+    <button class="home-card" id="bMap"><span class="ico">🗺️</span><span class="t">Công việc theo sơ đồ</span><span class="d">Bấm vào kệ để ghi nhận công việc đã làm</span></button>
+    <button class="home-card wide" id="bRe"><span class="ico">📤</span><span class="t">Tải lại sơ đồ</span><span class="d">Cập nhật sơ đồ kệ từ file Excel</span></button>
+  </div>
+
+  <div id="vTasks" class="hidden">
+    <button class="btn back" data-home>← Trở về</button>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Công việc</th><th>Người thực hiện</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <button class="btn g" id="bAdd" style="margin-top:12px">＋ Thêm công việc</button>
+    <p style="color:var(--muted)">Danh sách này dùng chung cho mọi cửa hàng.</p>
+  </div>
+
+  <div id="vMap" class="hidden">
+    <button class="btn back" data-home>← Trở về</button>
+    <p style="color:var(--muted);margin:0 0 8px">Bấm vào kệ để ghi công việc. Kệ vệ sinh xong sẽ xanh nhạt trong 2 tuần.</p>
+    <div class="mapwrap"><div id="grid"></div></div>
+  </div>
+</div>
+<div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzxLsMjgDpSIykd-HG-ycy4FpYWCo8ckIR5dtuM4muQebCK-u9PvV6oF4SohlTyhumX7Q/exec';   // URL /exec của Apps Script
+const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+const TWO_WEEKS = 14 * 864e5;
+const JOBS = [['DATE', 'Kiểm date'], ['CLEAN', 'Vệ sinh'], ['PRICE', 'Bắn bảng giá']];
+const $ = id => document.getElementById(id);
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
+const cleanStore = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+let STORE = '', LAYOUT = null, ST = {}, TASKS = [], shelfOpen = null;
+
+async function api(action, p) {
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, storeNo: STORE }, p || {})) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.data;
+}
+function show(id) {
+  ['vStart', 'vUpload', 'vHome', 'vTasks', 'vMap'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  $('bStore').classList.toggle('hidden', id === 'vStart');
+  $('sub').textContent = STORE && id !== 'vStart' ? 'Cửa hàng ' + STORE : 'Giao việc theo sơ đồ kệ';
+}
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+const fmt = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+
+/* ---------- Bắt đầu: số cửa hàng -> sơ đồ ---------- */
+async function enter() {
+  STORE = cleanStore($('inStore').value); $('inStore').value = STORE;
+  if (!STORE) { $('mStart').className = 'msg err'; $('mStart').textContent = 'Vui lòng nhập số cửa hàng.'; return; }
+  ls('gv_store', STORE); $('bGo').disabled = true; $('mStart').className = 'msg'; $('mStart').textContent = '⏳ Đang kiểm tra...';
+  try {
+    LAYOUT = (await api('getLayout')).layout;
+    if (LAYOUT) show('vHome'); else { $('upStore').textContent = STORE; $('upSheet').textContent = 'TL_' + STORE; show('vUpload'); }
+  } catch (e) { $('mStart').className = 'msg err'; $('mStart').textContent = '❌ ' + e.message; }
+  $('bGo').disabled = false;
+}
+
+/* ---------- Đọc sơ đồ từ sheet TL_<số cửa hàng> ---------- */
+function loadXlsx() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = XLSX_URL; s.onload = ok; s.onerror = () => no(new Error('Không tải được thư viện đọc Excel.')); document.head.appendChild(s); });
+}
+function parseLayout(wb, store) {
+  const name = wb.SheetNames.find(n => n.trim().toUpperCase() === 'TL_' + store);
+  if (!name) throw new Error('Không thấy sheet TL_' + store + ' trong file.');
+  const ws = wb.Sheets[name], ref = XLSX.utils.decode_range(ws['!ref']), merges = ws['!merges'] || [];
+  const val = (r, c) => { const x = ws[XLSX.utils.encode_cell({ r, c })]; return x && x.v != null ? String(x.v).replace(/\s+/g, ' ').trim() : ''; };
+  const rect = (r, c) => { const m = merges.find(m => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c); return m ? { r1: m.s.r, c1: m.s.c, r2: m.e.r, c2: m.e.c } : { r1: r, c1: c, r2: r, c2: c }; };
+  const cells = [];
+  for (let r = ref.s.r; r <= ref.e.r; r++) for (let c = ref.s.c; c <= ref.e.c; c++) {
+    const t = val(r, c); if (!t) continue; const R = rect(r, c); if (R.r1 === r && R.c1 === c) cells.push(Object.assign({ t }, R));
+  }
+  const isCode = t => /^#\d+(\.\d+)*/.test(t);
+  const codes = cells.filter(x => isCode(x.t)), names = cells.filter(x => !isCode(x.t)), used = new Set();
+  const overH = (a, b) => a.c1 <= b.c2 && a.c2 >= b.c1, overV = (a, b) => a.r1 <= b.r2 && a.r2 >= b.r1;
+  const blocks = [];
+  codes.sort((a, b) => a.r1 - b.r1 || a.c1 - b.c1).forEach(k => {
+    const free = n => !used.has(n);   // tên nằm ngay trên (ưu tiên), ngay dưới, hoặc ngay bên trái kệ
+    const n = names.find(n => free(n) && overH(n, k) && n.r2 === k.r1 - 1) || names.find(n => free(n) && overH(n, k) && n.r1 === k.r2 + 1) || names.find(n => free(n) && overV(n, k) && n.c2 === k.c1 - 1);
+    if (n) used.add(n);
+    const b = n ? { r1: Math.min(k.r1, n.r1), c1: Math.min(k.c1, n.c1), r2: Math.max(k.r2, n.r2), c2: Math.max(k.c2, n.c2) } : k;
+    const code = k.t.split(' ')[0];
+    blocks.push({ id: code + '@' + (b.r1 + 1) + '_' + (b.c1 + 1), code, name: n ? n.t : k.t.replace(code, '').trim(), r1: b.r1, c1: b.c1, r2: b.r2, c2: b.c2 });
+  });
+  if (!blocks.length) throw new Error('Sheet ' + name + ' không có kệ nào (mã dạng #1.2.3).');
+  const labels = names.filter(n => !used.has(n)).map(n => ({ t: n.t, r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2 }));
+  return { rows: ref.e.r + 1, cols: ref.e.c + 1, blocks, labels };
+}
+async function onFile(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const m = $('mUp'); m.className = 'msg'; m.textContent = '⏳ Đang đọc file...';
+  try {
+    await loadXlsx();
+    const lay = parseLayout(XLSX.read(await f.arrayBuffer(), { type: 'array' }), STORE);
+    await api('saveLayout', { layout: lay }); LAYOUT = lay; toast('Đã lưu ' + lay.blocks.length + ' kệ'); show('vHome');
+  } catch (err) { m.className = 'msg err'; m.textContent = '❌ ' + err.message; }
+}
+
+/* ---------- Danh sách công việc ---------- */
+async function openTasks() {
+  show('vTasks'); $('tb').innerHTML = '<tr><td colspan="3">⏳ Đang tải...</td></tr>';
+  try { TASKS = (await api('listTasks')).tasks; renderTasks(); } catch (e) { $('tb').innerHTML = '<tr><td colspan="3" style="color:var(--red)">❌ ' + e.message + '</td></tr>'; }
+}
+function renderTasks() {
+  $('tb').innerHTML = '';
+  TASKS.forEach((t, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><input placeholder="Tên công việc"></td><td><input placeholder="Người thực hiện"></td><td class="x"><button title="Xoá">✕</button></td>';
+    const [a, b] = tr.querySelectorAll('input'); a.value = t.task; b.value = t.assignee;
+    const save = async () => {
+      if (!a.value.trim()) return;
+      try { const r = await api('saveTask', { id: t.id, task: a.value, assignee: b.value }); t.id = r.id; t.task = a.value; t.assignee = b.value; } catch (e) { toast('❌ ' + e.message); }
+    };
+    a.onchange = b.onchange = save;
+    tr.querySelector('button').onclick = async () => {
+      if (!confirm('Xoá công việc này?')) return;
+      try { if (t.id) await api('deleteTask', { id: t.id }); TASKS.splice(i, 1); renderTasks(); } catch (e) { toast('❌ ' + e.message); }
+    };
+    $('tb').appendChild(tr);
+  });
+}
+
+/* ---------- Sơ đồ kệ ---------- */
+async function openMap() {
+  show('vMap'); $('grid').innerHTML = '<div>⏳ Đang tải...</div>';
+  try { ST = {}; (await api('getStatus')).status.forEach(s => ST[s.shelf + '|' + s.task] = s); renderMap(); } catch (e) { $('grid').textContent = '❌ ' + e.message; }
+}
+function last(id) {   // thao tác mới nhất của kệ
+  return JOBS.map(j => ST[id + '|' + j[0]]).filter(Boolean).sort((a, b) => (a.doneAt < b.doneAt ? 1 : -1))[0];
+}
+function fresh(id) { const s = ST[id + '|CLEAN']; return !!s && Date.now() - new Date(s.doneAt) < TWO_WEEKS; }   // quá 2 tuần tự về trắng
+function renderMap() {
+  const g = $('grid'), L = LAYOUT; g.innerHTML = '';
+  g.style.gridTemplateColumns = 'repeat(' + L.cols + ',minmax(34px,1fr))'; g.style.gridTemplateRows = 'repeat(' + L.rows + ',17px)';
+  const place = (el, o) => { el.style.gridColumn = (o.c1 + 1) + '/' + (o.c2 + 2); el.style.gridRow = (o.r1 + 1) + '/' + (o.r2 + 2); g.appendChild(el); };
+  L.labels.forEach(o => { const d = document.createElement('div'); d.className = 'lb'; d.textContent = o.t; place(d, o); });
+  L.blocks.forEach(o => {
+    const b = document.createElement('button'), s = last(o.id);
+    b.className = 'sh' + (fresh(o.id) ? ' fresh' : '');
+    const h = document.createElement('b'); h.textContent = o.name || o.code; b.appendChild(h);
+    const c = document.createElement('i'); c.textContent = o.code; b.appendChild(c);
+    if (s) { const w = document.createElement('span'); w.className = 'who'; w.textContent = s.person + ' · ' + fmt(s.doneAt); b.appendChild(w); }
+    b.onclick = () => openShelf(o); place(b, o);
+  });
+}
+function openShelf(o) {
+  shelfOpen = o; const sh = $('sheet');
+  sh.innerHTML = '<h2 style="margin:0">' + esc(o.name || o.code) + ' <small style="color:var(--muted)">' + esc(o.code) + '</small></h2>' +
+    '<input class="input" id="who" placeholder="Tên người thực hiện" style="margin:12px 0 4px">' +
+    JOBS.map(j => { const s = ST[o.id + '|' + j[0]]; return '<div class="job"><div><b>' + j[1] + '</b><small>' + (s ? esc(s.person) + ' · ' + fmt(s.doneAt) : 'Chưa thực hiện') + '</small></div><button class="btn g" data-j="' + j[0] + '">✔ Xong</button></div>'; }).join('') +
+    '<button class="btn" id="bClose" style="width:100%;margin-top:12px">Đóng</button>';
+  $('who').value = ls('gv_who') || '';
+  sh.querySelectorAll('[data-j]').forEach(b => b.onclick = () => done(b.dataset.j, b));
+  $('bClose').onclick = () => $('modal').classList.add('hidden');
+  $('modal').classList.remove('hidden');
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function done(job, btn) {
+  const person = $('who').value.trim(); if (!person) { toast('Vui lòng nhập tên người thực hiện'); $('who').focus(); return; }
+  ls('gv_who', person); btn.disabled = true;
+  try {
+    const r = await api('mark', { shelf: shelfOpen.id, task: job, person });
+    ST[r.shelf + '|' + r.task] = r; renderMap(); openShelf(shelfOpen); toast('Đã ghi nhận');
+  } catch (e) { toast('❌ ' + e.message); btn.disabled = false; }
+}
+
+/* ---------- Khởi động ---------- */
+function toggleTheme() {
+  const d = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('theme', d ? 'dark' : 'light'); } catch (e) {}
+  themeLabel();
+}
+function themeLabel() {
+  const d = document.documentElement.classList.contains('dark');
+  $('themeBtn').innerHTML = (d ? '☀️' : '🌙') + '<span class="lbl"> ' + (d ? 'Chế độ sáng' : 'Chế độ tối') + '</span>';
+}
+themeLabel();
+
+$('bGo').onclick = enter; $('inStore').onkeydown = e => { if (e.key === 'Enter') enter(); };
+$('bStore').onclick = () => { show('vStart'); $('inStore').focus(); };
+$('bFile').onclick = () => $('file').click(); $('file').onchange = onFile;
+$('bRe').onclick = () => { $('upStore').textContent = STORE; $('upSheet').textContent = 'TL_' + STORE; $('mUp').textContent = ''; show('vUpload'); };
+$('bTasks').onclick = openTasks; $('bMap').onclick = openMap;
+$('bAdd').onclick = () => { TASKS.push({ id: '', task: '', assignee: '' }); renderTasks(); $('tb').lastChild.querySelector('input').focus(); };
+document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => show('vHome'));
+$('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.add('hidden'); };
+$('inStore').value = ls('gv_store') || ''; if ($('inStore').value) enter();
+</script>
+</body>
+</html>
