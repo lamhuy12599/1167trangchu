@@ -115,10 +115,10 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   </div>
 
   <div id="vQA" class="hidden">
-    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm Store ID, người chấm điểm, AS/AM, OM"><button class="btn g" id="qReload">↻ Tải lại</button></div>
+    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm Store ID hoặc tên cửa hàng (xem cả lịch sử chấm điểm)"><button class="btn g" id="qReload">↻ Tải lại</button></div>
     <div class="sum" id="qSum"></div>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày chấm điểm</th><th>Người chấm điểm</th><th>Store ID</th><th class="r">Tổng điểm</th><th>AS/AM</th><th>OM</th><th class="r">%Score</th></tr></thead><tbody id="qTb"></tbody></table></div>
-    <p class="note">Đạt từ 83% trở lên là đậu (xanh), dưới 83% là rớt (đỏ). Chỉ hiển thị dữ liệu của tháng hiện tại.</p>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày chấm điểm</th><th>Người chấm điểm</th><th>Store ID</th><th>Tên cửa hàng</th><th class="r">Tổng điểm</th><th>AS/AM</th><th>OM</th><th class="r">%Score</th></tr></thead><tbody id="qTb"></tbody></table></div>
+    <p class="note">Đạt từ 83% trở lên là đậu (xanh), dưới 83% là rớt (đỏ). Mặc định chỉ hiển thị dữ liệu của tháng hiện tại; khi tìm cửa hàng sẽ hiển thị toàn bộ lịch sử chấm điểm của cửa hàng đó.</p>
   </div>
 
   <div id="vEx" class="hidden">
@@ -225,9 +225,9 @@ function fmtDate(d, raw) {   // hiển thị dd/mm/yyyy (kèm giờ nếu sheet 
 /* ---------- QA Score ---------- */
 const pctVal = s => { const t = String(s || '').replace(',', '.'); const m = /(-?\d+(?:\.\d+)?)\s*%?/.exec(t); if (!m) return null; let v = parseFloat(m[1]); if (!/%/.test(t) && v <= 1) v *= 100; return v; };
 let QA = null;
-const QA_KEYS = { startedat: 'at', auditorname: 'auditor', storeid: 'store', totalevaluationscore: 'score', totalevalutionscore: 'score', asam: 'asam', om: 'om', score: 'pct' };
+const QA_KEYS = { startedat: 'at', auditorname: 'auditor', storeid: 'store', storename: 'sname', totalevaluationscore: 'score', totalevalutionscore: 'score', asam: 'asam', om: 'om', score: 'pct' };
 async function loadQA() {
-  $('qTb').innerHTML = '<tr><td colspan="7" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
+  $('qTb').innerHTML = '<tr><td colspan="8" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
   try {
     const rows = await loadTab(TAB_QA);
     // tìm dòng tiêu đề và vị trí các cột theo tên (không phụ thuộc thứ tự cột)
@@ -239,21 +239,24 @@ async function loadQA() {
     if (hi < 0) throw new Error('Không thấy tiêu đề cột (Started at, Auditor name, Store ID, Total evaluation score, AS/AM, OM, %Score) trong tab "' + TAB_QA + '". Kiểm tra lại tên tab trong cấu hình.');
     const g = (r, k) => (k in map ? (r[map[k]] || '') : '');
     // cột Started at luôn là mm/dd/yyyy
-    QA = rows.slice(hi + 1).map(r => ({ at: g(r, 'at'), d: parseDate(g(r, 'at'), 'mdy'), auditor: g(r, 'auditor'), store: g(r, 'store'), score: g(r, 'score'), asam: g(r, 'asam'), om: g(r, 'om'), pct: g(r, 'pct'), v: pctVal(g(r, 'pct')) })).filter(x => x.d && x.v != null);
+    QA = rows.slice(hi + 1).map(r => ({ at: g(r, 'at'), d: parseDate(g(r, 'at'), 'mdy'), auditor: g(r, 'auditor'), store: g(r, 'store'), sname: g(r, 'sname'), score: g(r, 'score'), asam: g(r, 'asam'), om: g(r, 'om'), pct: g(r, 'pct'), v: pctVal(g(r, 'pct')) })).filter(x => x.d && x.v != null);
     QA.sort((a, b) => b.d - a.d);
     renderQA();
-  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="7" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="8" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
 }
 function renderQA() {
   const now = new Date(), q = norm($('qSearch').value), tb = $('qTb');
   const month = QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
-  const list = q ? month.filter(x => norm(x.store + x.auditor + x.asam + x.om).includes(q)) : month;
-  const np = month.filter(x => x.v >= PASS_PCT).length;
-  $('qSum').innerHTML = '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span><span class="chip">' + month.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (month.length - np) + '</span>';
-  if (!month.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+  // mặc định: tháng hiện tại; khi tìm cửa hàng: toàn bộ lịch sử của cửa hàng đó
+  const list = q ? QA.filter(x => norm(x.store + x.sname).includes(q)) : month;
+  const base = q ? list : month;
+  const np = base.filter(x => x.v >= PASS_PCT).length;
+  $('qSum').innerHTML = (q ? '<span class="chip">Lịch sử tìm kiếm</span>' : '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span>')
+    + '<span class="chip">' + base.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (base.length - np) + '</span>';
+  if (!q && !month.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Không có kết quả phù hợp.</td></tr>'; $('qSum').innerHTML = ''; return; }
   tb.innerHTML = list.map(x => { const ok = x.v >= PASS_PCT;
-    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(fmtDate(x.d, x.at)) + '</td><td>' + esc(x.auditor) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td class="r">' + esc(x.score) + '</td><td>' + esc(x.asam) + '</td><td>' + esc(x.om) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU QA' : 'RỚT QA') + '</span></td></tr>'; }).join('');
+    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(fmtDate(x.d, x.at)) + '</td><td>' + esc(x.auditor) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.sname) + '</td><td class="r">' + esc(x.score) + '</td><td>' + esc(x.asam) + '</td><td>' + esc(x.om) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU QA' : 'RỚT QA') + '</span></td></tr>'; }).join('');
 }
 
 /* ---------- Expired list ---------- */
@@ -280,7 +283,7 @@ function parseExpiredDate(raw, desc) {
   return parseDate(s, /\d{1,2}:\d{2}\s*[AaPp][Mm]\s*$/.test(s) ? 'dmy' : 'mdy');
 }
 async function loadEX() {
-  $('eTb').innerHTML = '<tr><td colspan="7" class="empty">⏳ Đang tải...</td></tr>'; $('eSum').innerHTML = '';
+  $('eTb').innerHTML = '<tr><td colspan="8" class="empty">⏳ Đang tải...</td></tr>'; $('eSum').innerHTML = '';
   try {
     const rows = await loadTab(TAB_EXPIRED);
     let hi = -1, map = {};
@@ -294,7 +297,7 @@ async function loadEX() {
     EX_BAD = EX.filter(x => !x.d && x.create).map(x => x.create);
     EX_MISS = ['store', 'storename'].filter(k => !(k in map)).length ? rows[hi].join(' | ') : '';
     renderEX();
-  } catch (e) { $('eTb').innerHTML = '<tr><td colspan="7" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('eTb').innerHTML = '<tr><td colspan="8" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
 }
 function renderEX() {
   const from = new Date(); from.setHours(0, 0, 0, 0); from.setMonth(from.getMonth() - EXPIRED_MONTHS);
@@ -302,8 +305,8 @@ function renderEX() {
   const rec = EX.filter(x => x.d && x.d >= from).sort((a, b) => b.d - a.d);   // mới nhất lên trên
   const list = q ? rec.filter(x => norm(EX_KEYS.map(k => x[k]).join(' ')).includes(q)) : rec;
   $('eSum').innerHTML = '<span class="chip">' + rec.length + ' dòng</span><span class="chip">Từ ' + String(from.getDate()).padStart(2, '0') + '/' + String(from.getMonth() + 1).padStart(2, '0') + '/' + from.getFullYear() + '</span>' + (EX_BAD.length ? '<span class="chip f">' + EX_BAD.length + ' dòng không đọc được ngày, ví dụ: ' + esc(EX_BAD.slice(0, 3).join(' ; ')) + '</span>' : '') + (EX_MISS ? '<span class="chip f">Không nhận ra cột Store / Store name. Tiêu đề đọc được: ' + esc(EX_MISS) + '</span>' : '');
-  if (!rec.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Chưa có dữ liệu Expired trong 3 tháng gần nhất.</td></tr>'; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+  if (!rec.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Chưa có dữ liệu Expired trong 3 tháng gần nhất.</td></tr>'; return; }
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
   tb.innerHTML = list.map(x => '<tr><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.storename) + '</td><td>' + esc(x.reason) + '</td><td>' + esc(x.product) + '</td><td class="r">' + esc(x.quantity) + '</td><td>' + esc(x.description) + '</td><td class="n">' + esc(fmtDate(x.d, x.create)) + '</td></tr>').join('');
 }
 
