@@ -256,6 +256,39 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .dark .progress.info{background:#241f45;color:#c6bdfb}
 .dark .progress.success{background:#173326;color:#34d399}
 .dark .barcode-box,.dark .barcode-container{background:#fff}
+
+/* ===== Tích hợp: màn hình chọn + Hạn sử dụng nguyên vật liệu ===== */
+.v-hide{display:none!important}
+.app.wide{max-width:1100px}
+.hub-home{display:grid;gap:14px;padding-top:6px}
+.hub-card{display:flex;align-items:center;gap:16px;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;color:var(--ink);cursor:pointer;font:inherit;touch-action:manipulation;box-shadow:0 1px 2px rgba(20,32,28,.04)}
+.hub-card:active{background:var(--bg)}
+@media (hover:hover){.hub-card:hover{border-color:var(--green)}}
+.hub-card .ico{font-size:38px;line-height:1;flex:none}
+.hub-card .tt{display:block;font-size:18px;font-weight:700}
+.hub-card .dd{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+#vHsd{--hsd:#fff4e5;--hsd-t:#9a4a00;--g2:#006c31}
+.dark #vHsd{--hsd:#33260f;--hsd-t:#fdba74;--g2:#0a5c30}
+#vHsd .seg{margin-bottom:10px}
+#vHsd .sum{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-weight:700;font-size:13px}
+#vHsd .chip{border-radius:999px;padding:5px 12px;background:var(--card);border:1px solid var(--line)}
+#vHsd .tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:calc(100vh - 330px)}
+#vHsd table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:760px}
+#vHsd th{background:var(--green);color:#fff;text-align:left;padding:9px 10px;font-weight:600;position:sticky;top:0;z-index:2}
+#vHsd thead tr:nth-child(2) th{top:37px;background:var(--g2);font-size:12px;white-space:nowrap}
+#vHsd th.grp{text-align:center}
+#vHsd th.l{border-left:1px solid rgba(255,255,255,.35)}
+#vHsd th.corner{left:0;z-index:4}
+#vHsd td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#vHsd td.l{border-left:1px solid var(--line)}
+#vHsd td.name{position:sticky;left:0;z-index:1;background:var(--card);font-weight:700;min-width:170px;box-shadow:1px 0 0 var(--line)}
+#vHsd td.k{color:var(--muted)}
+#vHsd td.h{white-space:nowrap}
+#vHsd td.h b{display:inline-block;background:var(--hsd);color:var(--hsd-t);border-radius:8px;padding:2px 9px;font-weight:800}
+#vHsd .dash{color:var(--muted)}
+#vHsd .empty{text-align:center;color:var(--muted);padding:28px 10px;font-weight:600;white-space:normal}
+#vHsd .empty.err{color:var(--red)}
+#vHsd .hsd-note{font-size:12px;color:var(--muted);font-weight:600;margin:8px 0 0}
 </style>
 </head>
 
@@ -266,11 +299,11 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
   <header class="hub-topbar hub-sticky">
   <div class="hub-brand">
     <a class="hub-logo" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img src="https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg" alt="7-Eleven - về trang chủ" width="48" height="48"></a>
-    <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Barcode tag in</span></h1><p>Tra cứu barcode, quản lý &amp; xuất tem A4</p></div>
+    <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent" id="hubAccent">Tag in</span></h1><p id="hubSub">Chọn chức năng để bắt đầu</p></div>
   </div>
-  <div class="hub-actions"><button class="hub-btn icon-btn" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" onclick="loadData()" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu">
+  <div class="hub-actions"><button type="button" id="hubHomeBtn" class="hub-btn v-hide" aria-label="Về màn hình chọn chức năng" title="Chọn chức năng">🏠<span class="lbl"> Chức năng</span></button><button class="hub-btn icon-btn bc-only v-hide" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" onclick="loadData()" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-    </button><button class="hub-btn icon-btn" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" onclick="confirmDedupe()" title="Chuẩn hoá &amp; gộp món trùng" aria-label="Chuẩn hoá và gộp món trùng">🧹</button><button type="button" id="hubThemeBtn" class="hub-btn" aria-label="Đổi chế độ sáng/tối">🌙<span class="lbl"> Chế độ tối</span></button></div>
+    </button><button class="hub-btn icon-btn bc-only v-hide" style="width:42px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);border:0;color:#d1fae5" onclick="confirmDedupe()" title="Chuẩn hoá &amp; gộp món trùng" aria-label="Chuẩn hoá và gộp món trùng">🧹</button><button type="button" id="hubThemeBtn" class="hub-btn" aria-label="Đổi chế độ sáng/tối">🌙<span class="lbl"> Chế độ tối</span></button></div>
 </header>
 
 <script>
@@ -283,7 +316,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 </script>
 
 
-  <main class="main">
+  <main class="main v-hide" id="vBarcode">
     <section class="card">
       <div class="toolbar-row">
         <div class="search-wrap">
@@ -314,9 +347,39 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 
     <div id="itemList"></div>
   </main>
+
+  <main class="main hub-home" id="vHome">
+    <button type="button" class="hub-card" id="goBarcode"><span class="ico">🏷️</span><span><span class="tt">Barcode tag in</span><span class="dd">Tra cứu barcode, quản lý &amp; xuất tem A4</span></span></button>
+    <button type="button" class="hub-card" id="goHsd"><span class="ico">📅</span><span><span class="tt">Hạn sử dụng nguyên vật liệu</span><span class="dd">Tra cứu hạn sử dụng nguyên vật liệu Food và Drink</span></span></button>
+  </main>
+
+  <main class="main v-hide" id="vHsd">
+    <section class="card">
+      <div class="seg" id="hsdSeg" role="radiogroup" aria-label="Chọn loại">
+        <button type="button" class="seg-btn active" data-k="food" role="radio" aria-checked="true">🍱 Food</button>
+        <button type="button" class="seg-btn" data-k="drink" role="radio" aria-checked="false">🥤 Drink</button>
+      </div>
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="hsdSearch" placeholder="Tìm nguyên liệu, sản phẩm, ghi chú..." autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-primary" id="hsdReload" style="padding:0 16px" aria-label="Tải lại" title="Tải lại">↻</button>
+      </div>
+    </section>
+    <div class="sum" id="hsdSum"></div>
+    <div class="tw"><table>
+      <thead>
+        <tr><th class="corner" rowspan="2">Tên nguyên liệu / sản phẩm / nhóm sản phẩm</th><th class="grp l" colspan="2" id="hsdG1"></th><th class="grp l" colspan="2" id="hsdG2"></th><th class="l" rowspan="2">Ghi chú</th></tr>
+        <tr><th class="l">Điều kiện bảo quản</th><th>HSD</th><th class="l">Điều kiện bảo quản</th><th>HSD</th></tr>
+      </thead>
+      <tbody id="hsdTb"></tbody></table></div>
+    <p class="hsd-note">Sản phẩm có trạng thái Suspended không được hiển thị.</p>
+  </main>
+
 </div>
 
-<button class="fab" onclick="openAddModal()" title="Thêm sản phẩm mới" aria-label="Thêm sản phẩm mới">+</button>
+<button class="fab v-hide" id="fabAdd" onclick="openAddModal()" title="Thêm sản phẩm mới" aria-label="Thêm sản phẩm mới">+</button>
 
 <!-- Thêm / sửa -->
 <div id="modalOverlay" class="sheet-overlay">
@@ -865,6 +928,136 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
             btnPrint.disabled = false;
         }
     }
+</script>
+<script>
+/* ===== Tích hợp: điều hướng giữa Barcode tag in và Hạn sử dụng nguyên vật liệu ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var VIEWS = {
+    home:    { el: 'vHome',    acc: 'Tag in',           sub: 'Chọn chức năng để bắt đầu' },
+    barcode: { el: 'vBarcode', acc: 'Barcode tag in',   sub: 'Tra cứu barcode, quản lý & xuất tem A4' },
+    hsd:     { el: 'vHsd',     acc: 'Hạn sử dụng NVL',  sub: 'Tra cứu hạn sử dụng nguyên vật liệu' }
+  };
+  var cur = 'home';
+  function show(k) {
+    if (!VIEWS[k]) k = 'home';
+    cur = k;
+    Object.keys(VIEWS).forEach(function (v) { $(VIEWS[v].el).classList.toggle('v-hide', v !== k); });
+    $('hubAccent').textContent = VIEWS[k].acc;
+    $('hubSub').textContent = VIEWS[k].sub;
+    $('hubHomeBtn').classList.toggle('v-hide', k === 'home');
+    document.querySelectorAll('.bc-only').forEach(function (b) { b.classList.toggle('v-hide', k !== 'barcode'); });
+    var fab = $('fabAdd'); if (fab) fab.classList.toggle('v-hide', k !== 'barcode');
+    document.querySelector('.app').classList.toggle('wide', k === 'hsd');
+    document.title = 'Hệ thống nội bộ | ' + VIEWS[k].acc;
+    if (k === 'hsd') loadHsd();
+    window.scrollTo(0, 0);
+  }
+  function go(k) { var h = k === 'home' ? '' : '#' + k; if (location.hash !== h && (h || location.hash)) location.hash = h; else show(k); }
+  window.addEventListener('hashchange', function () { show(location.hash.replace('#', '') || 'home'); });
+  $('goBarcode').onclick = function () { go('barcode'); };
+  $('goHsd').onclick = function () { go('hsd'); };
+  $('hubHomeBtn').onclick = function () { go('home'); };
+
+  /* ---------- Hạn sử dụng nguyên vật liệu (Google Sheet dùng chung với app QA & Expired) ---------- */
+  var SHEET_ID = '1dwCkNEQdpw65TM5cZONwQ87uEaCHqUzcMRwP7ji2JFI';
+  var TABS = {
+    food:  { tab: 'Sheet5', sub: 'Food',  g1: 'Sau khi mở bao bì – chưa chế biến', g2: 'Sau khi mở bao bì – đã chế biến' },
+    drink: { tab: 'Sheet6', sub: 'Drink', g1: 'Sau khi mở bao bì / pha chế',       g2: 'Sau khi sơ chế / chiết ly' }
+  };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, ''); };
+  function parseCSV(text) {
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (c !== '\r') cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ''; }); }).map(function (r) { return r.map(function (x) { return String(x).trim(); }); });
+  }
+  var GV = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?sheet=';
+  var SHARE_ERR = 'Không đọc được Google Sheet. Hãy mở sheet > Chia sẻ > "Bất kỳ ai có liên kết" (quyền Người xem), và kiểm tra lại SHEET_ID / tên tab.';
+  function loadJsonp(tab) {
+    return new Promise(function (ok, no) {
+      var cb = '__gv' + Date.now() + Math.random().toString(36).slice(2, 6), s = document.createElement('script');
+      var tm = setTimeout(function () { done(); no(new Error(SHARE_ERR)); }, 15000);
+      function done() { clearTimeout(tm); delete window[cb]; s.remove(); }
+      window[cb] = function (r) {
+        done();
+        if (!r || r.status === 'error' || !r.table) return no(new Error(SHARE_ERR));
+        var cell = function (c) { return c ? (c.f != null ? c.f : (c.v == null ? '' : c.v)) : ''; };
+        var head = r.table.cols.map(function (c) { return String(c.label || '').trim(); });
+        var rows = r.table.rows.map(function (x) { return (x.c || []).map(function (c) { return String(cell(c)).trim(); }); });
+        if (head.some(Boolean)) rows.unshift(head);
+        ok(rows.filter(function (x) { return x.some(function (v) { return v !== ''; }); }));
+      };
+      s.onerror = function () { done(); no(new Error(SHARE_ERR)); };
+      s.src = GV + encodeURIComponent(tab) + '&tqx=responseHandler:' + cb + ';out:json';
+      document.head.appendChild(s);
+    });
+  }
+  async function loadTab(tab) {
+    try {
+      var r = await fetch(GV + encodeURIComponent(tab) + '&tqx=out:csv'), t = await r.text();
+      if (r.ok && !/^\s*<(!doctype|html)/i.test(t)) return parseCSV(t);
+    } catch (e) { }
+    return loadJsonp(tab);
+  }
+  /* Tiêu đề 2 tầng: quét vài dòng đầu, xác định cột theo tên (không phụ thuộc thứ tự cột) */
+  function parseHSD(rows) {
+    var top = rows.slice(0, 8), cols = Math.max.apply(null, top.map(function (r) { return r.length; }));
+    function find(fn) { var a = []; for (var c = 0; c < cols; c++) if (top.some(function (r) { return fn(norm(r[c])); })) a.push(c); return a; }
+    var status = find(function (n) { return n.includes('trangthai'); })[0];
+    var note = find(function (n) { return n.includes('ghichu'); })[0];
+    var cond = find(function (n) { return n.includes('dieukienbaoquan'); });
+    var hsd = find(function (n) { return n === 'hsd' || n.endsWith('hsd') || n.includes('hansudung'); });
+    var name = find(function (n) { return n.includes('tennguyenlieu') || n.includes('tensanpham') || n.startsWith('ten'); })[0];
+    if (status == null || name == null || cond.length < 2 || hsd.length < 2) throw new Error('Không nhận ra các cột (Tên, Trạng thái, Điều kiện bảo quản, HSD, Ghi chú) trong tab này. Kiểm tra lại tên tab và dòng tiêu đề.');
+    var start = 0; for (; start < rows.length; start++) if (/^(activ|suspend|inactiv)/.test(norm(rows[start][status]))) break;
+    var g = function (r, c) { return c == null ? '' : (r[c] || ''); };
+    return rows.slice(start).map(function (r) { return { name: g(r, name), st: norm(g(r, status)), c1: g(r, cond[0]), h1: g(r, hsd[0]), c2: g(r, cond[1]), h2: g(r, hsd[1]), note: g(r, note) }; })
+      .filter(function (x) { return x.name && x.st && !x.st.includes('suspend'); });   // bỏ dòng Suspended
+  }
+  var isDash = function (v) { return !v || /^[-–—]+$/.test(v); };
+  var cellK = function (v) { return isDash(v) ? '<span class="dash">–</span>' : esc(v); };
+  var cellH = function (v) { return isDash(v) ? '<span class="dash">–</span>' : '<b>' + esc(v) + '</b>'; };
+
+  var HK = 'food', CACHE = {};
+  function setHeads() { $('hsdG1').textContent = TABS[HK].g1; $('hsdG2').textContent = TABS[HK].g2; }
+  async function loadHsd(force) {
+    setHeads();
+    if (force) delete CACHE[HK];
+    if (CACHE[HK]) return renderHsd();
+    var k = HK;
+    $('hsdTb').innerHTML = '<tr><td colspan="6" class="empty">⏳ Đang tải...</td></tr>'; $('hsdSum').innerHTML = '';
+    try { CACHE[k] = parseHSD(await loadTab(TABS[k].tab)); if (k === HK) renderHsd(); }
+    catch (e) { if (k === HK) $('hsdTb').innerHTML = '<tr><td colspan="6" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  }
+  function renderHsd() {
+    var DATA = CACHE[HK], q = norm($('hsdSearch').value), tb = $('hsdTb');
+    var list = q ? DATA.filter(function (x) { return norm(x.name + x.c1 + x.h1 + x.c2 + x.h2 + x.note).includes(q); }) : DATA;
+    $('hsdSum').innerHTML = '<span class="chip">' + TABS[HK].sub + '</span><span class="chip">' + list.length + (q ? ' / ' + DATA.length : '') + ' sản phẩm</span>';
+    if (!DATA.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Chưa có dữ liệu.</td></tr>'; return; }
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+    tb.innerHTML = list.map(function (x) { return '<tr><td class="name">' + esc(x.name) + '</td><td class="k l">' + cellK(x.c1) + '</td><td class="h">' + cellH(x.h1) + '</td><td class="k l">' + cellK(x.c2) + '</td><td class="h">' + cellH(x.h2) + '</td><td class="k l">' + esc(x.note) + '</td></tr>'; }).join('');
+  }
+  document.querySelectorAll('#hsdSeg .seg-btn').forEach(function (b) {
+    b.onclick = function () {
+      HK = b.dataset.k; $('hsdSearch').value = '';
+      document.querySelectorAll('#hsdSeg .seg-btn').forEach(function (x) { var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+      loadHsd();
+    };
+  });
+  $('hsdReload').onclick = function () { loadHsd(true); };
+  $('hsdSearch').oninput = function () { if (CACHE[HK]) renderHsd(); };
+
+  show(location.hash.replace('#', '') || 'home');
+})();
 </script>
 </body>
 </html>
