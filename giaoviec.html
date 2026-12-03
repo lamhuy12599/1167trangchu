@@ -50,6 +50,16 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .t input{border:1px solid var(--border);background:var(--input);width:100%;min-width:130px;padding:8px;border-radius:8px;outline:0}
 .t input:focus{border-color:var(--green)}.t input:disabled{opacity:.7}
 .t .empty{text-align:center;color:var(--muted);padding:18px}
+/* Báo cáo công việc theo tuần: bảng kiểu Excel */
+.rp{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+.rp th,.rp td{border:1px solid #b9c4be;padding:8px 10px;vertical-align:middle}
+.dark .rp th,.dark .rp td{border-color:#3a4640}
+.rp th{background:var(--green);color:#fff;text-align:center;white-space:nowrap;position:sticky;top:0}
+.rp td.d{font-weight:700;text-align:center;background:var(--soft);white-space:nowrap}
+.rp td.c{font-weight:600;text-align:center;white-space:nowrap}
+.rp td.tm{white-space:nowrap;text-align:center}
+.rp td.miss{background:#fde2e2;color:#b42318;font-weight:600;text-align:center}
+.dark .rp td.miss{background:#4a1f1f;color:#fecaca}
 .hint{font-size:12px;margin:4px 0 0;font-weight:600;color:var(--muted)}
 /* Sơ đồ kệ: nền sàn xanh xám, kệ nổi bật hơn, nhãn không có nền */
 .mapwrap{overflow:auto;background:var(--floor);border:1px solid var(--border);border-radius:16px;padding:8px}
@@ -124,8 +134,15 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   <div id="vTasks" class="hidden">
     <div class="weekbar"><select class="input" id="wkSel" aria-label="Chọn tuần"></select><span class="sum" id="wkSum"></span></div>
     <div class="table-wrap"><table class="t"><thead><tr><th>Công việc</th><th>Người thực hiện</th><th>Hoàn thành</th></tr></thead><tbody id="tb"></tbody></table></div>
-    <button class="btn g hidden" id="bAdd" style="margin-top:12px">＋ Thêm / sửa công việc</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn g hidden" id="bAdd">＋ Thêm / sửa công việc</button><button class="btn" id="bRep" style="background:#0f1a15">📊 Báo cáo công việc theo tuần <span id="repStore"></span></button></div>
     <p class="hint" id="wkNote"></p>
+  </div>
+
+  <div id="vReport" class="hidden">
+    <div class="weekbar"><button class="btn" id="bRepBack">← Danh sách công việc</button><select class="input" id="rpSel" aria-label="Chọn tuần"></select><span class="sum" id="rpSum"></span></div>
+    <h2 style="margin:0 0 8px;font-size:16px" id="rpTitle"></h2>
+    <div class="table-wrap"><table class="rp"><thead><tr><th>Thứ</th><th>Ca thực hiện</th><th>Nội dung công việc</th><th>Người thực hiện</th><th>Thời gian hoàn thành</th></tr></thead><tbody id="rpTb"></tbody></table></div>
+    <p class="hint">Ca A: 6h–14h · Ca B: 14h–22h · Ca C: các giờ còn lại (22h–6h). Chỉ gồm công việc của cửa hàng đang chọn.</p>
   </div>
 
   <div id="vMap" class="hidden">
@@ -145,14 +162,14 @@ const JOBS = [['DATE', 'Kiểm date'], ['CLEAN', 'Vệ sinh'], ['PRICE', 'Bắn 
 const $ = id => document.getElementById(id);
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
 const cleanStore = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
-let STORE = '', LAYOUT = null, ST = {}, WK = null, MW = null, shelfOpen = null;
+let STORE = '', LAYOUT = null, ST = {}, WK = null, RP = null, MW = null, shelfOpen = null;
 
 async function api(action, p) {
   const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, storeNo: STORE }, p || {})) });
   const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.data;
 }
 function show(id) {
-  ['vStart', 'vUpload', 'vHome', 'vTasks', 'vMap'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  ['vStart', 'vUpload', 'vHome', 'vTasks', 'vReport', 'vMap'].forEach(v => $(v).classList.toggle('hidden', v !== id));
   $('bStore').classList.toggle('hidden', id === 'vStart');
   $('bSet').classList.toggle('hidden', id === 'vStart');
   $('sub').textContent = STORE && id !== 'vStart' ? 'Cửa hàng ' + STORE : 'Giao việc theo sơ đồ kệ';
@@ -217,7 +234,7 @@ async function onFile(e) {
 /* ---------- Danh sách công việc theo tuần (mỗi cửa hàng ghi riêng) ---------- */
 const dm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 const wkLabel = w => { const a = new Date(w + 'T00:00:00'); return dm(a) + ' – ' + dm(new Date(a.getTime() + 6 * 864e5)); };
-function openTasks() { show('vTasks'); loadWeek(''); }
+function openTasks() { show('vTasks'); $('repStore').textContent = STORE; loadWeek(''); }
 async function loadWeek(w) {
   $('tb').innerHTML = '<tr><td colspan="3" class="empty">⏳ Đang tải...</td></tr>';
   try { WK = await api('getWeek', { week: w || '' }); renderWeek(); }
@@ -257,6 +274,52 @@ function renderWeek() {
     dn.appendChild(b); tb.appendChild(tr);
   });
 }
+/* ---------- Báo cáo công việc theo tuần (đúng cửa hàng đang chọn) ---------- */
+const SHIFT_T = { A: 'Ca A (6h–14h)', B: 'Ca B (14h–22h)', C: 'Ca C (22h–6h)' };
+const DAY_T = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+function vnParts(iso) {   // ngày + giờ theo giờ Việt Nam
+  const d = new Date(iso); if (isNaN(d)) return null;
+  const o = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).forEach(x => o[x.type] = x.value);
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour };
+}
+function shiftOf(h) { return h >= 6 && h < 14 ? 'A' : h >= 14 && h < 22 ? 'B' : 'C'; }
+function openReport() { show('vReport'); loadReport(''); }
+async function loadReport(w) {
+  $('rpTb').innerHTML = '<tr><td colspan="5" class="empty">⏳ Đang tải...</td></tr>';
+  try { RP = await api('getWeek', { week: w || '' }); renderReport(); }
+  catch (e) { $('rpTb').innerHTML = '<tr><td colspan="5" class="empty" style="color:var(--red)">❌ ' + esc(e.message) + '</td></tr>'; }
+}
+function renderReport() {
+  const wk = RP.week, mon = new Date(wk + 'T00:00:00'), monUtc = Date.UTC(+wk.slice(0, 4), +wk.slice(5, 7) - 1, +wk.slice(8, 10));
+  const weeks = RP.weeks.includes(wk) ? RP.weeks : [wk].concat(RP.weeks);
+  $('rpSel').innerHTML = weeks.map(w => '<option value="' + w + '"' + (w === wk ? ' selected' : '') + '>' + (w === RP.current ? 'Tuần này' : 'Tuần') + ' ' + wkLabel(w) + '</option>').join('');
+  $('rpTitle').textContent = 'Báo cáo công việc theo tuần – Cửa hàng ' + STORE + ' (' + wkLabel(wk) + ')';
+  const cells = DAY_T.map(() => ({ A: [], B: [], C: [] })); let n = 0;
+  RP.items.filter(t => t.doneAt).forEach(t => {
+    const p = vnParts(t.doneAt); if (!p) return;
+    const di = Math.min(6, Math.max(0, Math.round((Date.UTC(p.y, p.m - 1, p.d) - monUtc) / 864e5)));
+    cells[di][shiftOf(p.h)].push(t); n++;
+  });
+  $('rpSum').textContent = 'Đã thực hiện ' + n + ' lượt công việc';
+  let html = '';
+  DAY_T.forEach((name, di) => {
+    const dayRows = ['A', 'B', 'C'].reduce((a, k) => a + Math.max(1, cells[di][k].length), 0);
+    const date = dm(new Date(mon.getTime() + di * 864e5)); let firstDay = true;
+    ['A', 'B', 'C'].forEach(k => {
+      const list = cells[di][k].sort((a, b) => new Date(a.doneAt) - new Date(b.doneAt)), cnt = Math.max(1, list.length);
+      for (let i = 0; i < cnt; i++) {
+        html += '<tr>';
+        if (firstDay) { html += '<td class="d" rowspan="' + dayRows + '">' + name + '<br><small style="font-weight:400;color:var(--muted)">' + date + '</small></td>'; firstDay = false; }
+        if (i === 0) html += '<td class="c" rowspan="' + cnt + '">' + SHIFT_T[k] + '</td>';
+        if (!list.length) html += '<td class="miss" colspan="3">ca làm chưa thực hiện vệ sinh</td>';
+        else { const t = list[i]; html += '<td>' + esc(t.task) + '</td><td>' + esc(t.person) + '</td><td class="tm">' + esc(fmt(t.doneAt)) + '</td>'; }
+        html += '</tr>';
+      }
+    });
+  });
+  $('rpTb').innerHTML = html;
+}
+
 /* Thêm / sửa công việc: chỉ làm trong hộp thoại này (bấm nút ＋) */
 function openManager() {
   const sh = $('sheet'), list = WK.items.map(i => ({ id: i.id, task: i.task }));
@@ -444,6 +507,8 @@ $('bSet').onclick = () => {   // Cài đặt: tải lại sơ đồ nằm ở đ
 };
 $('bTasks').onclick = openTasks; $('bMap').onclick = openMap;
 $('bAdd').onclick = openManager;
+$('bRep').onclick = openReport; $('bRepBack').onclick = openTasks;
+$('rpSel').onchange = () => loadReport($('rpSel').value);
 $('wkSel').onchange = () => loadWeek($('wkSel').value);
 $('mwSel').onchange = () => loadMapWeek($('mwSel').value).catch(e => toast('❌ ' + e.message));
 $('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.add('hidden'); };
