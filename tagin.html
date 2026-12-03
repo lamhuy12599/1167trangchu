@@ -234,6 +234,20 @@ select { appearance: none; -webkit-appearance: none; padding-right: 36px;
  .hub-btn .lbl{display:none}
  .hub-btn{min-height:44px}
 }
+/* Sửa vỡ khung: header co giãn theo bề rộng khung thật (.app tối đa 480px), không phụ thuộc bề rộng cửa sổ */
+.hub-topbar{container-type:inline-size;flex-wrap:wrap;row-gap:10px}
+.hub-brand{flex:1 1 220px}
+.hub-brand h1{overflow-wrap:anywhere}
+.hub-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+@container (max-width:600px){
+ .hub-logo img{width:40px;height:40px}
+ .hub-brand h1{font-size:14px;line-height:1.25}
+ .hub-brand h1 .sep{display:none}
+ .hub-brand h1 .accent{display:block;font-size:12px}
+ .hub-brand p{display:none}
+ .hub-btn .lbl{display:none}
+ .hub-btn{min-height:44px;min-width:44px;padding:9px 12px}
+}
 
 .tagngay-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink)}
 .tagngay-row input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
@@ -289,6 +303,40 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #vHsd .empty{text-align:center;color:var(--muted);padding:28px 10px;font-weight:600;white-space:normal}
 #vHsd .empty.err{color:var(--red)}
 #vHsd .hsd-note{font-size:12px;color:var(--muted);font-weight:600;margin:8px 0 0}
+
+/* ===== Hạn sử dụng NVL – giao diện mới theo bảng màu 7-Eleven (xanh / cam / đỏ) ===== */
+#vHsd{--o:#F58220;--o2:#e2671a;--p1-bg:#e3f5ea;--p1-t:#006c31;--p2-bg:#fff0df;--p2-t:#b84a00;--zebra:#f6faf8;--hover:#fff6ec;--shadow:0 6px 22px rgba(0,84,40,.10)}
+.dark #vHsd{--p1-bg:#16402b;--p1-t:#5eead4;--p2-bg:#3d2a12;--p2-t:#fdba74;--zebra:#1b2320;--hover:#2a2218;--shadow:0 6px 22px rgba(0,0,0,.35)}
+#vHsd>.card{position:relative;overflow:hidden;padding-top:22px;border-radius:20px;box-shadow:var(--shadow)}
+#vHsd>.card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#00843D 0 40%,#EE2E24 40% 62%,#F58220 62% 100%)}
+#vHsd .seg{padding:5px;gap:6px;border-radius:999px;border:0;background:var(--bg)}
+#vHsd .seg-btn{border-radius:999px;height:44px;font-weight:700}
+#vHsd .seg-btn.active{background:linear-gradient(135deg,#00843D,#00a651);box-shadow:0 4px 12px rgba(0,132,61,.35)}
+#vHsd .seg-btn[data-k="drink"].active{background:linear-gradient(135deg,#F58220,#EE2E24);box-shadow:0 4px 12px rgba(238,46,36,.3)}
+#vHsd input[type="text"]{border-radius:999px;border-color:transparent;background:var(--bg)!important;padding-left:44px}
+#vHsd input[type="text"]:focus{border-color:var(--green);background:var(--card)!important}
+#vHsd .search-wrap svg{left:16px}
+#vHsd #hsdReload{width:52px;padding:0;border-radius:50%;background:linear-gradient(135deg,#F58220,#e2671a);box-shadow:0 4px 12px rgba(245,130,32,.4);font-size:22px}
+#vHsd .sum{margin:14px 2px}
+#vHsd .chip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--p2-bg);color:var(--p2-t)}
+#vHsd .chip:first-child{background:linear-gradient(135deg,#00843D,#00a651);color:#fff}
+#vHsd .tw{border:0;border-radius:20px;box-shadow:var(--shadow)}
+#vHsd th{background:linear-gradient(135deg,#00843D,#006c31);letter-spacing:.2px}
+#vHsd th#hsdG2{background:linear-gradient(135deg,#F58220,#e2671a)}
+#vHsd thead tr:nth-child(2) th{background:#00633a;color:#d9f5e5;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+#vHsd thead tr:nth-child(2) th:nth-child(n+3){background:#c85a12;color:#ffe9d3}
+#vHsd th.l{border-left:1px solid rgba(255,255,255,.25)}
+#vHsd tbody tr:nth-child(even) td{background:var(--zebra)}
+#vHsd tbody tr:hover td{background:var(--hover)}
+#vHsd td{border-bottom:1px solid var(--line);padding:11px 10px}
+#vHsd td.name{border-left:4px solid #00843D;border-bottom:1px solid var(--line)}
+#vHsd tbody tr:nth-child(even) td.name{background:var(--zebra)}
+#vHsd tbody tr:hover td.name{background:var(--hover);border-left-color:#F58220}
+#vHsd td.h b{border-radius:999px;padding:4px 12px;font-weight:800;font-size:12.5px}
+#vHsd td.h b.p1{background:var(--p1-bg);color:var(--p1-t)}
+#vHsd td.h b.p2{background:var(--p2-bg);color:var(--p2-t)}
+#vHsd .hsd-note{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--p2-bg);color:var(--p2-t);margin:12px 2px 0}
+#vHsd .hsd-note::before{content:"ⓘ";font-weight:800}
 </style>
 </head>
 
@@ -1025,7 +1073,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
   }
   var isDash = function (v) { return !v || /^[-–—]+$/.test(v); };
   var cellK = function (v) { return isDash(v) ? '<span class="dash">–</span>' : esc(v); };
-  var cellH = function (v) { return isDash(v) ? '<span class="dash">–</span>' : '<b>' + esc(v) + '</b>'; };
+  var cellH = function (v, c) { return isDash(v) ? '<span class="dash">–</span>' : '<b class="' + (c || '') + '">' + esc(v) + '</b>'; };
 
   var HK = 'food', CACHE = {};
   function setHeads() { $('hsdG1').textContent = TABS[HK].g1; $('hsdG2').textContent = TABS[HK].g2; }
@@ -1044,7 +1092,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
     $('hsdSum').innerHTML = '<span class="chip">' + TABS[HK].sub + '</span><span class="chip">' + list.length + (q ? ' / ' + DATA.length : '') + ' sản phẩm</span>';
     if (!DATA.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Chưa có dữ liệu.</td></tr>'; return; }
     if (!list.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
-    tb.innerHTML = list.map(function (x) { return '<tr><td class="name">' + esc(x.name) + '</td><td class="k l">' + cellK(x.c1) + '</td><td class="h">' + cellH(x.h1) + '</td><td class="k l">' + cellK(x.c2) + '</td><td class="h">' + cellH(x.h2) + '</td><td class="k l">' + esc(x.note) + '</td></tr>'; }).join('');
+    tb.innerHTML = list.map(function (x) { return '<tr><td class="name">' + esc(x.name) + '</td><td class="k l">' + cellK(x.c1) + '</td><td class="h">' + cellH(x.h1, 'p1') + '</td><td class="k l">' + cellK(x.c2) + '</td><td class="h">' + cellH(x.h2, 'p2') + '</td><td class="k l">' + esc(x.note) + '</td></tr>'; }).join('');
   }
   document.querySelectorAll('#hsdSeg .seg-btn').forEach(function (b) {
     b.onclick = function () {
