@@ -115,9 +115,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   </div>
 
   <div id="vQA" class="hidden">
-    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm số cửa hàng hoặc địa chỉ"><button class="btn g" id="qReload">↻ Tải lại</button></div>
+    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm Store ID, người chấm điểm, AS/AM, OM"><button class="btn g" id="qReload">↻ Tải lại</button></div>
     <div class="sum" id="qSum"></div>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày giờ ghi nhận</th><th>Số cửa hàng</th><th>Địa chỉ</th><th class="r">Điểm</th><th class="r">% điểm</th></tr></thead><tbody id="qTb"></tbody></table></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày chấm điểm</th><th>Người chấm điểm</th><th>Store ID</th><th class="r">Tổng điểm</th><th>AS/AM</th><th>OM</th><th class="r">%Score</th></tr></thead><tbody id="qTb"></tbody></table></div>
     <p class="note">Đạt từ 83% trở lên là đậu (xanh), dưới 83% là rớt (đỏ). Chỉ hiển thị dữ liệu của tháng hiện tại.</p>
   </div>
 
@@ -132,7 +132,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 <script>
 /* ====== CẤU HÌNH ====== */
 const SHEET_ID = '1dwCkNEQdpw65TM5cZONwQ87uEaCHqUzcMRwP7ji2JFI';
-const TAB_QA = 'Sheet1';        // tab chứa điểm QA
+const TAB_QA = 'Sheet4';        // tab chứa điểm QA
 const TAB_EXPIRED = 'Sheet2';   // tab chứa Expired list
 const PASS_PCT = 83;            // từ 83% trở lên là đậu
 const EXPIRED_MONTHS = 3;       // lấy dữ liệu 3 tháng gần nhất
@@ -225,31 +225,35 @@ function fmtDate(d, raw) {   // hiển thị dd/mm/yyyy (kèm giờ nếu sheet 
 /* ---------- QA Score ---------- */
 const pctVal = s => { const t = String(s || '').replace(',', '.'); const m = /(-?\d+(?:\.\d+)?)\s*%?/.exec(t); if (!m) return null; let v = parseFloat(m[1]); if (!/%/.test(t) && v <= 1) v *= 100; return v; };
 let QA = null;
+const QA_KEYS = { startedat: 'at', auditorname: 'auditor', storeid: 'store', totalevaluationscore: 'score', totalevalutionscore: 'score', asam: 'asam', om: 'om', score: 'pct' };
 async function loadQA() {
-  $('qTb').innerHTML = '<tr><td colspan="5" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
+  $('qTb').innerHTML = '<tr><td colspan="7" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
   try {
-    const rows = await loadTab(TAB_QA), order = dateOrder(rows.map(r => r[0] || ''));
-    const withDate = rows.map(r => ({ r, d: parseDate(r[0], order) })).filter(x => x.d);
-    // cột % là cột có đuôi %, cột điểm là cột số ngay trước nó (bỏ qua cột tên người chấm nếu có)
-    let pc = -1; const width = Math.max.apply(null, rows.map(r => r.length).concat([0]));
-    for (let c = 3; c < width; c++) { const vs = withDate.map(x => x.r[c]).filter(Boolean); if (vs.length && vs.filter(v => /%\s*$/.test(v)).length >= vs.length * 0.6) { pc = c; break; } }
-    if (pc < 0) pc = 5;
-    let sc = pc - 1; if (sc < 3) sc = 3;
-    QA = withDate.map(x => ({ at: x.r[0], d: x.d, store: x.r[1] || '', addr: x.r[2] || '', score: x.r[sc] || '', pct: x.r[pc] || '', v: pctVal(x.r[pc]) })).filter(x => x.v != null);
+    const rows = await loadTab(TAB_QA);
+    // tìm dòng tiêu đề và vị trí các cột theo tên (không phụ thuộc thứ tự cột)
+    let hi = -1, map = {};
+    for (let i = 0; i < Math.min(rows.length, 6); i++) {
+      const m = {}; rows[i].forEach((h, c) => { const k = QA_KEYS[norm(h)]; if (k && !(k in m)) m[k] = c; });
+      if ('at' in m && 'pct' in m && 'store' in m) { hi = i; map = m; break; }
+    }
+    if (hi < 0) throw new Error('Không thấy tiêu đề cột (Started at, Auditor name, Store ID, Total evaluation score, AS/AM, OM, %Score) trong tab "' + TAB_QA + '". Kiểm tra lại tên tab trong cấu hình.');
+    const g = (r, k) => (k in map ? (r[map[k]] || '') : '');
+    // cột Started at luôn là mm/dd/yyyy
+    QA = rows.slice(hi + 1).map(r => ({ at: g(r, 'at'), d: parseDate(g(r, 'at'), 'mdy'), auditor: g(r, 'auditor'), store: g(r, 'store'), score: g(r, 'score'), asam: g(r, 'asam'), om: g(r, 'om'), pct: g(r, 'pct'), v: pctVal(g(r, 'pct')) })).filter(x => x.d && x.v != null);
     QA.sort((a, b) => b.d - a.d);
     renderQA();
-  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="5" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="7" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
 }
 function renderQA() {
   const now = new Date(), q = norm($('qSearch').value), tb = $('qTb');
   const month = QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
-  const list = q ? month.filter(x => norm(x.store + x.addr).includes(q)) : month;
+  const list = q ? month.filter(x => norm(x.store + x.auditor + x.asam + x.om).includes(q)) : month;
   const np = month.filter(x => x.v >= PASS_PCT).length;
   $('qSum').innerHTML = '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span><span class="chip">' + month.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (month.length - np) + '</span>';
-  if (!month.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+  if (!month.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
   tb.innerHTML = list.map(x => { const ok = x.v >= PASS_PCT;
-    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td><td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
+    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(fmtDate(x.d, x.at)) + '</td><td>' + esc(x.auditor) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td class="r">' + esc(x.score) + '</td><td>' + esc(x.asam) + '</td><td>' + esc(x.om) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU QA' : 'RỚT QA') + '</span></td></tr>'; }).join('');
 }
 
 /* ---------- Expired list ---------- */
