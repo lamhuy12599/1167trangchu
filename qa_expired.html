@@ -261,13 +261,13 @@ async function loadQA() {
 }
 function renderQA() {
   const now = new Date(), q = norm($('qSearch').value), tb = $('qTb');
-  const month = QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
-  const list = q ? month.filter(x => norm(x.store + x.addr + x.am + x.om).includes(q)) : month;
-  const np = month.filter(x => x.v >= PASS_PCT).length;
-  $('qSum').innerHTML = '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span><span class="chip">' + month.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (month.length - np) + '</span>';
-  if (!month.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
-  tb.innerHTML = list.map(x => { const ok = x.v >= PASS_PCT;
+  // Không tìm kiếm: chỉ hiện tháng hiện tại. Có tìm kiếm: tìm trên toàn bộ dữ liệu, kể cả các tháng trước.
+  const base = q ? QA.filter(x => norm(x.store + x.addr + x.am + x.om).includes(q))
+                 : QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
+  const np = base.filter(x => x.v >= PASS_PCT).length;
+  $('qSum').innerHTML = '<span class="chip">' + (q ? 'Tất cả các tháng' : 'Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear()) + '</span><span class="chip">' + base.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (base.length - np) + '</span>';
+  if (!base.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">' + (q ? 'Không có kết quả phù hợp.' : 'Hiện tại chưa có dữ liệu chấm QA.') + '</td></tr>'; if (!q) $('qSum').innerHTML = ''; return; }
+  tb.innerHTML = base.map(x => { const ok = x.v >= PASS_PCT;
     return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td><td class="n">' + esc(x.am) + '</td><td class="n">' + esc(x.om) + '</td><td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
 }
 
