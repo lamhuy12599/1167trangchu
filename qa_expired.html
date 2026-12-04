@@ -115,9 +115,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   </div>
 
   <div id="vQA" class="hidden">
-    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm số cửa hàng, địa chỉ, tên OM hoặc AS/AM"><button class="btn g" id="qReload">↻ Tải lại</button></div>
+    <div class="bar"><input class="input" id="qSearch" placeholder="Tìm số cửa hàng, địa chỉ, tên OM, AS/AM hoặc người chấm"><button class="btn g" id="qReload">↻ Tải lại</button></div>
     <div class="sum" id="qSum"></div>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày giờ ghi nhận</th><th>Số cửa hàng</th><th>Địa chỉ</th><th>AS/AM</th><th>OM</th><th class="r">Điểm</th><th class="r">% điểm</th></tr></thead><tbody id="qTb"></tbody></table></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày giờ ghi nhận</th><th>Số cửa hàng</th><th>Địa chỉ</th><th>Người chấm</th><th>AS/AM</th><th>OM</th><th class="r">Điểm</th><th class="r">% điểm</th></tr></thead><tbody id="qTb"></tbody></table></div>
     <p class="note">Đạt từ 83% trở lên là đậu (xanh), dưới 83% là rớt (đỏ). Chỉ hiển thị dữ liệu của tháng hiện tại.</p>
   </div>
 
@@ -228,10 +228,10 @@ let QA = null;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function qaCol(h) {   // tên cột của sheet QA -> khoá chuẩn
   const n = norm(h);
-  return ({ month: 'month', startedat: 'start', endedat: 'end', storeid: 'store', storename: 'addr', totalevaluationscore: 'score', asam: 'am', om: 'om', score: 'pct' })[n] || null;
+  return ({ month: 'month', startedat: 'start', endedat: 'end', storeid: 'store', storename: 'addr', auditorname: 'aud', totalevaluationscore: 'score', asam: 'am', om: 'om', score: 'pct' })[n] || null;
 }
 async function loadQA() {
-  $('qTb').innerHTML = '<tr><td colspan="7" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
+  $('qTb').innerHTML = '<tr><td colspan="8" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
   try {
     const rows = await loadTab(TAB_QA);
     let hi = -1, map = {};
@@ -253,22 +253,22 @@ async function loadQA() {
           if (alt && alt.getMonth() === mi && alt.getFullYear() === y) d = alt;
         }
       }
-      return { d, at: fmtDate(d, raw), store: get(r, 'store'), addr: get(r, 'addr'), am: get(r, 'am'), om: get(r, 'om'), score: get(r, 'score'), pct: get(r, 'pct'), v: pctVal(get(r, 'pct')) };
+      return { d, at: fmtDate(d, raw), store: get(r, 'store'), addr: get(r, 'addr'), aud: get(r, 'aud').trim(), am: get(r, 'am'), om: get(r, 'om'), score: get(r, 'score'), pct: get(r, 'pct'), v: pctVal(get(r, 'pct')) };
     }).filter(x => x.d && x.v != null);
     QA.sort((a, b) => b.d - a.d);
     renderQA();
-  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="7" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="8" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
 }
 function renderQA() {
   const now = new Date(), q = norm($('qSearch').value), tb = $('qTb');
   // Không tìm kiếm: chỉ hiện tháng hiện tại. Có tìm kiếm: tìm trên toàn bộ dữ liệu, kể cả các tháng trước.
-  const base = q ? QA.filter(x => norm(x.store + x.addr + x.am + x.om).includes(q))
+  const base = q ? QA.filter(x => norm(x.store + x.addr + x.aud + x.am + x.om).includes(q))
                  : QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
   const np = base.filter(x => x.v >= PASS_PCT).length;
   $('qSum').innerHTML = '<span class="chip">' + (q ? 'Tất cả các tháng' : 'Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear()) + '</span><span class="chip">' + base.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (base.length - np) + '</span>';
-  if (!base.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">' + (q ? 'Không có kết quả phù hợp.' : 'Hiện tại chưa có dữ liệu chấm QA.') + '</td></tr>'; if (!q) $('qSum').innerHTML = ''; return; }
+  if (!base.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">' + (q ? 'Không có kết quả phù hợp.' : 'Hiện tại chưa có dữ liệu chấm QA.') + '</td></tr>'; if (!q) $('qSum').innerHTML = ''; return; }
   tb.innerHTML = base.map(x => { const ok = x.v >= PASS_PCT;
-    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td><td class="n">' + esc(x.am) + '</td><td class="n">' + esc(x.om) + '</td><td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
+    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td><td class="n">' + esc(x.aud) + '</td><td class="n">' + esc(x.am) + '</td><td class="n">' + esc(x.om) + '</td><td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
 }
 
 /* ---------- Expired list ---------- */
