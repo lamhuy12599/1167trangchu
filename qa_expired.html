@@ -117,7 +117,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   <div id="vQA" class="hidden">
     <div class="bar"><input class="input" id="qSearch" placeholder="Tìm số cửa hàng, địa chỉ, tên OM hoặc AS/AM"><button class="btn g" id="qReload">↻ Tải lại</button></div>
     <div class="sum" id="qSum"></div>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày giờ ghi nhận</th><th>Số cửa hàng</th><th>Địa chỉ</th><th id="thOM">OM</th><th id="thAM">AS/AM</th><th class="r">Điểm</th><th class="r">% điểm</th></tr></thead><tbody id="qTb"></tbody></table></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Ngày giờ ghi nhận</th><th>Số cửa hàng</th><th>Địa chỉ</th><th>AS/AM</th><th>OM</th><th class="r">Điểm</th><th class="r">% điểm</th></tr></thead><tbody id="qTb"></tbody></table></div>
     <p class="note">Đạt từ 83% trở lên là đậu (xanh), dưới 83% là rớt (đỏ). Chỉ hiển thị dữ liệu của tháng hiện tại.</p>
   </div>
 
@@ -136,8 +136,6 @@ const TAB_QA = 'Sheet1';        // tab chứa điểm QA
 const TAB_EXPIRED = 'Sheet2';   // tab chứa Expired list
 const PASS_PCT = 83;            // từ 83% trở lên là đậu
 const EXPIRED_MONTHS = 3;       // lấy dữ liệu 3 tháng gần nhất
-const QA_OM_COL = null;         // cột tên OM trong tab QA: để null để tự nhận theo tiêu đề, hoặc ghi số thứ tự cột (A=0, B=1, C=2...)
-const QA_AM_COL = null;         // cột tên AS/AM trong tab QA: tương tự
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -226,41 +224,51 @@ function fmtDate(d, raw) {   // hiển thị dd/mm/yyyy (kèm giờ nếu sheet 
 
 /* ---------- QA Score ---------- */
 const pctVal = s => { const t = String(s || '').replace(',', '.'); const m = /(-?\d+(?:\.\d+)?)\s*%?/.exec(t); if (!m) return null; let v = parseFloat(m[1]); if (!/%/.test(t) && v <= 1) v *= 100; return v; };
-let QA = null, QA_OMC = -1, QA_AMC = -1, QA_HEAD = '';
+let QA = null;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function qaCol(h) {   // tên cột của sheet QA -> khoá chuẩn
+  const n = norm(h);
+  return ({ month: 'month', startedat: 'start', endedat: 'end', storeid: 'store', storename: 'addr', totalevaluationscore: 'score', asam: 'am', om: 'om', score: 'pct' })[n] || null;
+}
 async function loadQA() {
-  $('qTb').innerHTML = '<tr><td colspan="5" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
+  $('qTb').innerHTML = '<tr><td colspan="7" class="empty">⏳ Đang tải...</td></tr>'; $('qSum').innerHTML = '';
   try {
-    const rows = await loadTab(TAB_QA), order = dateOrder(rows.map(r => r[0] || ''));
-    const withDate = rows.map(r => ({ r, d: parseDate(r[0], order) })).filter(x => x.d);
-    // cột % là cột có đuôi %, cột điểm là cột số ngay trước nó (bỏ qua cột tên người chấm nếu có)
-    let pc = -1; const width = Math.max.apply(null, rows.map(r => r.length).concat([0]));
-    for (let c = 3; c < width; c++) { const vs = withDate.map(x => x.r[c]).filter(Boolean); if (vs.length && vs.filter(v => /%\s*$/.test(v)).length >= vs.length * 0.6) { pc = c; break; } }
-    if (pc < 0) pc = 5;
-    let sc = pc - 1; if (sc < 3) sc = 3;
-    // tìm cột OM và AS/AM theo tiêu đề (hoặc theo QA_OM_COL / QA_AM_COL nếu đã cấu hình)
-    const hd = rows.slice(0, 6).find(r => !parseDate(r[0], order)) || [];
-    const omRe = /^(ten)?om(name)?$|operation/, amRe = /^(ten)?(as|am|asm|asam|amas)(name)?$|area(manager|supervisor)|giamsat|khuvuc/;
-    QA_OMC = QA_OM_COL != null ? QA_OM_COL : hd.findIndex(h => omRe.test(norm(h)));
-    QA_AMC = QA_AM_COL != null ? QA_AM_COL : hd.findIndex(h => amRe.test(norm(h)));
-    QA_HEAD = hd.filter(Boolean).join(' | ');
-    QA = withDate.map(x => ({ at: x.r[0], d: x.d, store: x.r[1] || '', addr: x.r[2] || '', om: QA_OMC >= 0 ? (x.r[QA_OMC] || '') : '', am: QA_AMC >= 0 ? (x.r[QA_AMC] || '') : '', score: x.r[sc] || '', pct: x.r[pc] || '', v: pctVal(x.r[pc]) })).filter(x => x.v != null);
+    const rows = await loadTab(TAB_QA);
+    let hi = -1, map = {};
+    for (let i = 0; i < Math.min(rows.length, 6); i++) {
+      const m = {}; rows[i].forEach((h, c) => { const k = qaCol(h); if (k && !(k in m)) m[k] = c; });
+      if ('start' in m && 'store' in m && 'pct' in m) { hi = i; map = m; break; }
+    }
+    if (hi < 0) throw new Error('Không thấy tiêu đề cột (STARTED AT, STORE ID, STORE NAME, TOTAL EVALUATION SCORE, AS/AM, OM, %SCORE) trong tab "' + TAB_QA + '". Tiêu đề đọc được: ' + (rows[0] || []).join(' | '));
+    const get = (r, k) => (k in map ? (r[map[k]] || '') : '');
+    const data = rows.slice(hi + 1);
+    const order = dateOrder(data.map(r => get(r, 'start')));
+    QA = data.map(r => {
+      const raw = get(r, 'start'), mo = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/.exec(get(r, 'month'));
+      let d = parseDate(raw, order);
+      if (mo) {   // cột MONTH ("Jan 2025") là chuẩn: nếu ngày đọc ra lệch tháng thì đọc lại theo thứ tự ngày/tháng còn lại
+        const mi = MONTHS.indexOf(mo[1].toLowerCase()), y = +mo[2];
+        if (!d || d.getMonth() !== mi || d.getFullYear() !== y) {
+          const alt = parseDate(raw, order === 'dmy' ? 'mdy' : 'dmy');
+          if (alt && alt.getMonth() === mi && alt.getFullYear() === y) d = alt;
+        }
+      }
+      return { d, at: fmtDate(d, raw), store: get(r, 'store'), addr: get(r, 'addr'), am: get(r, 'am'), om: get(r, 'om'), score: get(r, 'score'), pct: get(r, 'pct'), v: pctVal(get(r, 'pct')) };
+    }).filter(x => x.d && x.v != null);
     QA.sort((a, b) => b.d - a.d);
     renderQA();
-  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="5" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('qTb').innerHTML = '<tr><td colspan="7" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
 }
 function renderQA() {
   const now = new Date(), q = norm($('qSearch').value), tb = $('qTb');
-  const hasOM = QA_OMC >= 0, hasAM = QA_AMC >= 0;
-  $('thOM').classList.toggle('hidden', !hasOM); $('thAM').classList.toggle('hidden', !hasAM);
-  const cols = 5 + (hasOM ? 1 : 0) + (hasAM ? 1 : 0);
   const month = QA.filter(x => x.d.getFullYear() === now.getFullYear() && x.d.getMonth() === now.getMonth());
-  const list = q ? month.filter(x => norm(x.store + x.addr + x.om + x.am).includes(q)) : month;
+  const list = q ? month.filter(x => norm(x.store + x.addr + x.am + x.om).includes(q)) : month;
   const np = month.filter(x => x.v >= PASS_PCT).length;
-  $('qSum').innerHTML = '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span><span class="chip">' + month.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (month.length - np) + '</span>' + ((!hasOM || !hasAM) ? '<span class="chip f">Không nhận ra cột ' + [!hasOM ? 'OM' : '', !hasAM ? 'AS/AM' : ''].filter(Boolean).join(', ') + '. Tiêu đề đọc được: ' + esc(QA_HEAD) + '</span>' : '');
-  if (!month.length) { tb.innerHTML = '<tr><td colspan="' + cols + '" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="' + cols + '" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+  $('qSum').innerHTML = '<span class="chip">Tháng ' + (now.getMonth() + 1) + '/' + now.getFullYear() + '</span><span class="chip">' + month.length + ' lượt chấm</span><span class="chip p">Đậu ' + np + '</span><span class="chip f">Rớt ' + (month.length - np) + '</span>';
+  if (!month.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Hiện tại chưa có dữ liệu chấm QA.</td></tr>'; $('qSum').innerHTML = ''; return; }
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
   tb.innerHTML = list.map(x => { const ok = x.v >= PASS_PCT;
-    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td>' + (hasOM ? '<td class="n">' + esc(x.om) + '</td>' : '') + (hasAM ? '<td class="n">' + esc(x.am) + '</td>' : '') + '<td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
+    return '<tr class="' + (ok ? 'pass' : 'fail') + '"><td class="n">' + esc(x.at) + '</td><td class="n"><b>' + esc(x.store) + '</b></td><td>' + esc(x.addr) + '</td><td class="n">' + esc(x.am) + '</td><td class="n">' + esc(x.om) + '</td><td class="r">' + esc(x.score) + '</td><td class="r"><b>' + esc(x.pct) + '</b><span class="tag">' + (ok ? 'ĐẬU' : 'RỚT') + '</span></td></tr>'; }).join('');
 }
 
 /* ---------- Expired list ---------- */
