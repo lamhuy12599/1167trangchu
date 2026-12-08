@@ -419,8 +419,14 @@
                     </div>
                     <div id="camera-container" class="hidden">
                         <div id="reader"></div>
-                        <button class="btn btn-rose btn-block" style="margin-top:8px" onclick="stopCamera()">Tắt Camera</button>
+                        <p class="hint" style="text-align:center">Giữ máy cách mã khoảng 15-20cm, đủ sáng, mã nằm gọn trong khung. Nếu vẫn không quét được, bấm "Chụp ảnh mã" bên dưới.</p>
+                        <div class="row" style="margin-top:8px">
+                            <button class="btn btn-dark" style="flex:1" onclick="$('barcodePhoto').click()">📸 Chụp ảnh mã</button>
+                            <button class="btn btn-rose" style="flex:1" onclick="stopCamera()">Tắt Camera</button>
+                        </div>
                     </div>
+                    <input type="file" id="barcodePhoto" accept="image/*" capture="environment" class="hidden">
+                    <div id="reader-file" class="hidden"></div>
                     <p id="memoryAlert" class="hint"></p>
                 </div>
 
@@ -910,6 +916,7 @@
             $('productName').value = m.name || "";
             setPolicy_(m.returnPolicy);
             setMemoryHint_("📦 Khớp dữ liệu danh mục hệ thống!", 'ok');
+            applyPullMemory_();
             playBeep('scan');
             return;
         }
@@ -921,10 +928,12 @@
             $('productName').value = found.name || "";
             setPolicy_(found.returnPolicy);
             setMemoryHint_("⚡ Tự động lấy tên từ lịch sử ca trực!", 'teal');
+            applyPullMemory_();
             playBeep('scan');
         } else {
             setMemoryHint_("🔍 Mã mới hoàn toàn (chưa có dữ liệu)");
             setPolicy_("-");
+            applyPullMemory_();
         }
     });
 
@@ -957,6 +966,7 @@
         setPolicy_(it.returnPolicy);
         if (!$('barcode').value.trim()) $('barcode').value = it.barcode || "";
         hideSuggest_();
+        applyPullMemory_();
     });
     document.addEventListener('click', function (e) {
         if (!$('suggestWrap').contains(e.target)) hideSuggest_();
@@ -968,6 +978,7 @@
             setPolicy_(m.returnPolicy);
             if (!$('barcode').value.trim()) $('barcode').value = m.barcode || "";
             hideSuggest_();
+            applyPullMemory_();
         } else {
             setPolicy_("-");
             showSuggest_(name);
@@ -985,41 +996,93 @@
             stopCamera();
         }
     }
-    function startCamera() {
+    function isInAppBrowser_() {
+        return /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|MicroMessenger|Messenger|TikTok|BytedanceWebview/i.test(navigator.userAgent || '');
+    }
+    const BARCODE_FORMATS_ = () => [
+        Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE
+    ];
+    function onBarcodeDecoded_(decodedText) {
+        const input = $('barcode');
+        input.value = String(decodedText).trim();
+        input.dispatchEvent(new Event('input'));
+        if (navigator.vibrate) navigator.vibrate(60);
+    }
+    function cameraErrorMsg_(err) {
+        const s = String(err && (err.name || err.message) || err);
+        if (location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname)) return "Cần truy cập trang qua HTTPS thì mới dùng được Camera.";
+        if (/NotAllowedError|Permission/i.test(s)) return "Camera đang bị chặn. Trên iPhone: Cài đặt > Safari > Camera > chọn \"Hỏi\" hoặc \"Cho phép\", rồi tải lại trang. Hoặc dùng nút \"Chụp ảnh mã\".";
+        if (/NotFoundError|OverconstrainedError/i.test(s)) return "Không tìm thấy Camera phù hợp trên thiết bị này.";
+        if (/NotReadableError/i.test(s)) return "Camera đang được ứng dụng khác sử dụng, hãy đóng ứng dụng đó rồi thử lại.";
+        return "Không thể mở Camera (" + s + "). Bạn có thể dùng nút \"Chụp ảnh mã\".";
+    }
+
+    async function startCamera() {
+        if (html5QrcodeScanner) return; // đang chạy rồi
+        if (isInAppBrowser_()) {
+            $('camera-container').classList.add('hidden');
+            alert("Trình duyệt trong ứng dụng (Zalo, Messenger, Facebook...) không hỗ trợ quét camera. Hãy bấm biểu tượng ⋯ / chia sẻ và chọn \"Mở bằng Safari\" (hoặc Chrome).");
+            return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            $('camera-container').classList.add('hidden');
+            alert("Trình duyệt này không hỗ trợ Camera. Hãy mở bằng Safari (iPhone) hoặc Chrome (Android).");
+            return;
+        }
         if (typeof Html5Qrcode === 'undefined') {
             $('camera-container').classList.add('hidden');
             loadScript_(QR_URL, 'Html5Qrcode').catch(() => {});
             alert("Thư viện Camera chưa tải xong, vui lòng đợi 1-2 giây rồi bấm lại.");
             return;
         }
-        const config = {
-            fps: 15,
-            qrbox: (w, h) => ({ width: Math.floor(Math.min(w * 0.85, 320)), height: Math.floor(Math.min(h * 0.6, 160)) }),
-            formatsToSupport: [
-                Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-                Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
-                Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE
-            ]
-        };
-        html5QrcodeScanner = new Html5Qrcode("reader");
-        html5QrcodeScanner.start({ facingMode: "environment" }, config, (decodedText) => {
-            const input = $('barcode');
-            input.value = decodedText.trim();
-            input.dispatchEvent(new Event('input'));
-            if (navigator.vibrate) navigator.vibrate(60);
-            stopCamera();
-        }, () => {})
-        .catch(err => {
-            console.error(err);
-            const s = String(err);
-            let msg = "Không thể mở Camera.";
-            if (location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname)) msg = "Cần truy cập trang qua HTTPS thì mới dùng được Camera.";
-            else if (/NotAllowedError|Permission/i.test(s)) msg = "Bạn đã từ chối quyền Camera. Vào Cài đặt > Safari (hoặc trình duyệt) > Camera để cấp quyền cho trang này rồi thử lại.";
-            else if (/NotFoundError/i.test(s)) msg = "Không tìm thấy Camera trên thiết bị này.";
-            else if (/NotReadableError/i.test(s)) msg = "Camera đang được ứng dụng khác sử dụng, hãy đóng ứng dụng đó rồi thử lại.";
-            alert(msg);
-            stopCamera();
+
+        const scanner = new Html5Qrcode("reader", {
+            formatsToSupport: BARCODE_FORMATS_(),
+            verbose: false,
+            // Dùng bộ quét gốc của máy nếu có (nhanh và chính xác hơn)
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         });
+        html5QrcodeScanner = scanner;
+
+        const onOk = (text) => { stopCamera(); onBarcodeDecoded_(text); };
+        const qrbox = (w, h) => ({ width: Math.floor(Math.min(w * 0.9, 360)), height: Math.floor(Math.min(h * 0.7, 200)) });
+
+        // Lần 1: độ phân giải cao (iOS mặc định 640x480 quá thấp để đọc mã vạch 1D)
+        // Lần 2: cấu hình đơn giản nhất nếu máy không chấp nhận
+        const attempts = [
+            { fps: 10, qrbox, disableFlip: true,
+              videoConstraints: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+            { fps: 10, qrbox, disableFlip: true }
+        ];
+        let lastErr = null;
+        for (let i = 0; i < attempts.length; i++) {
+            if (html5QrcodeScanner !== scanner) return; // người dùng đã tắt camera giữa chừng
+            try {
+                await scanner.start({ facingMode: "environment" }, attempts[i], onOk, () => {});
+                // Bật lấy nét liên tục nếu máy hỗ trợ (không bắt buộc)
+                try {
+                    const v = document.querySelector('#reader video');
+                    if (v) {
+                        v.setAttribute('playsinline', 'true'); v.setAttribute('muted', 'true');
+                        const track = v.srcObject && v.srcObject.getVideoTracks()[0];
+                        const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+                        if (caps && caps.focusMode && caps.focusMode.indexOf('continuous') !== -1) {
+                            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                        }
+                    }
+                } catch (e) {}
+                return;
+            } catch (err) {
+                lastErr = err;
+                console.warn('Camera attempt ' + (i + 1) + ' failed', err);
+                if (/NotAllowedError|Permission|NotReadableError/i.test(String(err && (err.name || err)))) break;
+            }
+        }
+        alert(cameraErrorMsg_(lastErr));
+        stopCamera();
     }
     function stopCamera() {
         $('camera-container').classList.add('hidden');
@@ -1027,6 +1090,46 @@
         html5QrcodeScanner = null;
         if (s) { try { s.stop().then(() => { try { s.clear(); } catch (e) {} }).catch(() => {}); } catch (e) {} }
     }
+
+    // Phương án dự phòng: chụp ảnh bằng camera gốc của iPhone rồi giải mã (luôn nét, độ phân giải cao)
+    function downscaleImage_(file, maxSide) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                try {
+                    const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    c.toBlob(b => { URL.revokeObjectURL(url); resolve(b ? new File([b], 'bc.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.92);
+                } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+            img.src = url;
+        });
+    }
+    $('barcodePhoto').addEventListener('change', async function () {
+        const f = this.files && this.files[0];
+        this.value = '';
+        if (!f) return;
+        try {
+            await loadScript_(QR_URL, 'Html5Qrcode');
+            stopCamera(); // giải phóng camera trước khi giải mã ảnh
+            setMemoryHint_("⏳ Đang đọc mã từ ảnh...");
+            const small = await downscaleImage_(f, 1600);
+            const reader = new Html5Qrcode("reader-file", { formatsToSupport: BARCODE_FORMATS_(), verbose: false });
+            let text = null;
+            try { text = await reader.scanFile(small, false); }
+            catch (e1) { try { text = await reader.scanFile(f, false); } catch (e2) {} }
+            try { reader.clear(); } catch (e) {}
+            if (text) onBarcodeDecoded_(text);
+            else { setMemoryHint_(""); alert("Không đọc được mã trong ảnh. Hãy chụp gần hơn, mã nằm ngang và đủ sáng rồi thử lại."); }
+        } catch (err) {
+            console.error(err);
+            alert("Không đọc được ảnh: " + err.message);
+        }
+    });
 
     /* ---------- Danh sách chờ gửi ---------- */
     function calculatePullDate(expiryDateStr, pullType) {
@@ -1114,6 +1217,12 @@
             pullDate: calculatePullDate(expiryDate, pullType),
             employeeName, area, store, timestamp, returnPolicy: currentReturnPolicy
         };
+        const pullBefore = recallPull_(barcode, name);
+        const pullChanged = rememberPull_(barcode, name, pullType);
+        if (pullBefore !== pullType) {
+            queuePullUpload_({ barcode, name, pullType, ts: Date.now(), employee: employeeName, store });
+            flushPullQueue_();
+        }
         // Trùng đủ 4 điều kiện (cùng cửa hàng + khu vực + sản phẩm + ngày hết hạn) -> thay bằng dữ liệu mới nhất
         const dupKey = dedupKey_(newItem);
         const dupIdx = dateInventory.findIndex(it => dedupKey_(it) === dupKey);
@@ -1131,7 +1240,7 @@
         setMemoryHint_("");
         setPolicy_("-");
         hideSuggest_();
-        showToast_((dupIdx !== -1 ? '🔄 Đã cập nhật dòng trùng' : '✅ Đã ghi nhận') + ` · ${dateInventory.length} dòng chờ gửi`);
+        showToast_((dupIdx !== -1 ? '🔄 Đã cập nhật dòng trùng' : '✅ Đã ghi nhận') + (pullChanged ? ' · 🧠 cập nhật mã rút ' + pullType : '') + ` · ${dateInventory.length} dòng chờ gửi`);
         if (navigator.vibrate) navigator.vibrate(40);
         // Trên điện thoại: không bật bàn phím, chỉ cuộn về ô barcode để quét tiếp
         if (window.matchMedia('(pointer:coarse)').matches) $('barcode').scrollIntoView({ block: 'center' });
@@ -1618,13 +1727,113 @@
         'H-2': 'Rút trước khi hết date 2 giờ', 'D-1': 'Rút trước khi hết date 1 ngày', 'D-3': 'Rút trước khi hết date 3 ngày',
         'D-7': 'Rút trước khi hết date 7 ngày', 'D-15': 'Rút trước khi hết date 15 ngày'
     };
+    function setPull_(v, remembered) {
+        if (!PULL_DESC[v]) return;
+        $('pullType').value = v;
+        $('pullSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+        $('pullDesc').textContent = PULL_DESC[v] + (remembered ? ' · 🧠 đã nhớ cho sản phẩm này' : '');
+    }
     $('pullSeg').addEventListener('click', function (e) {
         const b = e.target.closest('button[data-v]');
         if (!b) return;
-        $('pullType').value = b.dataset.v;
-        this.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-        $('pullDesc').textContent = PULL_DESC[b.dataset.v] || '';
+        setPull_(b.dataset.v, false);
     });
+
+    /* ---------- Ghi nhớ mã rút theo sản phẩm (lưu trên máy) ---------- */
+    const PULL_MEM_KEY = 'pull_memory_v1';
+    function loadPullMem_() {
+        try { const v = JSON.parse(localStorage.getItem(PULL_MEM_KEY)); return v && typeof v === 'object' ? v : {}; }
+        catch (e) { return {}; }
+    }
+    // Khóa theo barcode (bỏ số 0 đầu để UPC-A / EAN-13 coi như nhau) và theo tên sản phẩm
+    function pullKeys_(barcode, name) {
+        const keys = [];
+        const bc = normalizeBarcode_(barcode).replace(/^0+/, '');
+        if (bc) keys.push('b:' + bc);
+        const n = normText_(name).replace(/[^a-z0-9]/g, '');
+        if (n) keys.push('n:' + n);
+        return keys;
+    }
+    function recallPull_(barcode, name) {
+        const mem = loadPullMem_();
+        const keys = pullKeys_(barcode, name);
+        for (let i = 0; i < keys.length; i++) {
+            const e = mem[keys[i]];
+            if (e && PULL_DESC[e.t]) return e.t;
+        }
+        return null;
+    }
+    // Trả về true nếu mã rút đã nhớ khác với lần trước (tức là có cập nhật)
+    function rememberPull_(barcode, name, pullType) {
+        const keys = pullKeys_(barcode, name);
+        if (!keys.length) return false;
+        const mem = loadPullMem_();
+        const before = recallPull_(barcode, name);
+        keys.forEach(k => { mem[k] = { t: pullType, ts: Date.now() }; });
+        // Giữ gọn: tối đa 5000 sản phẩm, bỏ các mục cũ nhất
+        const all = Object.keys(mem);
+        if (all.length > 5000) {
+            all.sort((x, y) => (mem[x].ts || 0) - (mem[y].ts || 0)).slice(0, all.length - 5000).forEach(k => delete mem[k]);
+        }
+        try { localStorage.setItem(PULL_MEM_KEY, JSON.stringify(mem)); } catch (e) {}
+        return before !== null && before !== pullType;
+    }
+    // Gọi sau khi barcode / tên sản phẩm đã được điền: nếu đã từng nhập thì tự chọn mã rút đó
+    function applyPullMemory_() {
+        const t = recallPull_($('barcode').value, $('productName').value);
+        if (t) setPull_(t, true);
+    }
+    $('productName').addEventListener('change', applyPullMemory_);
+
+    /* ---------- Đồng bộ mã rút lên Apps Script (dùng chung mọi máy) ---------- */
+    const PULL_QUEUE_KEY = 'pull_queue_v1';
+    let pullFlushing_ = false;
+    function loadPullQueue_() {
+        try { const v = JSON.parse(localStorage.getItem(PULL_QUEUE_KEY)); return Array.isArray(v) ? v : []; }
+        catch (e) { return []; }
+    }
+    function savePullQueue_(q) { try { localStorage.setItem(PULL_QUEUE_KEY, JSON.stringify(q.slice(-500))); } catch (e) {} }
+    function queuePullUpload_(it) {
+        const q = loadPullQueue_();
+        q.push(it);
+        savePullQueue_(q);
+    }
+    // Gửi các thay đổi chưa gửi; lỗi mạng thì giữ lại gửi lần sau
+    async function flushPullQueue_() {
+        if (pullFlushing_) return;
+        const sent = loadPullQueue_();
+        if (!sent.length) return;
+        pullFlushing_ = true;
+        try {
+            const res = await postJSON_({ action: 'save_pull', items: sent });
+            if (res && res.success) {
+                // chỉ bỏ những mục đã gửi, giữ các mục mới thêm trong lúc gửi
+                const cur = loadPullQueue_();
+                savePullQueue_(cur.slice(sent.length));
+            }
+        } catch (e) { /* offline hoặc backend chưa cập nhật: giữ lại */ }
+        finally { pullFlushing_ = false; }
+    }
+    // Tải mã rút chung về máy: bản nào mới hơn thì thắng
+    async function fetchPullMemory_() {
+        try {
+            const res = await fetch(SCRIPT_URL + '?action=pull_memory');
+            const d = await res.json();
+            if (!d || !Array.isArray(d.items)) return;
+            const mem = loadPullMem_();
+            let changed = false;
+            d.items.forEach(it => {
+                const t = it[2], ts = Number(it[3]) || 0;
+                if (!PULL_DESC[t]) return;
+                pullKeys_(it[0], it[1]).forEach(k => {
+                    const cur = mem[k];
+                    if (!cur || (cur.ts || 0) < ts) { mem[k] = { t: t, ts: ts }; changed = true; }
+                });
+            });
+            if (changed) { try { localStorage.setItem(PULL_MEM_KEY, JSON.stringify(mem)); } catch (e) {} }
+        } catch (e) { /* bỏ qua: vẫn dùng bộ nhớ trên máy */ }
+    }
+    window.addEventListener('online', () => { flushPullQueue_(); });
     function stepQty(d) {
         const q = $('quantity');
         q.value = Math.max(1, (parseInt(q.value) || 1) + d);
@@ -1658,6 +1867,7 @@
     renderTable();
     applyView();
     fetchMasterData();
+    flushPullQueue_().then(fetchPullMemory_);
     window.addEventListener('load', () => setTimeout(() => loadScript_(QR_URL, 'Html5Qrcode').catch(() => {}), 800));
 </script>
 </body>
