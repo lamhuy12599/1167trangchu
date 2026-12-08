@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<!-- Kiểm tra phiên đăng nhập hub: chưa đăng nhập / hết hạn / không có quyền "store_info" thì quay về trang chủ -->
+<style>html.auth-pending body{visibility:hidden}</style>
+<script>
+(function () {
+    var FEATURE = 'store_info', HOME = 'index.html', KEY = 'hub_session';
+    var HUB_API = "https://script.google.com/macros/s/AKfycbzQj1ADrFFHyaCPARFNXzs5aBicbgVFklN6w8XEMzOMwAMH-eVly-mkAcBzyPEgtFoR2g/exec";
+    var root = document.documentElement;
+    function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.token && s.exp > Date.now()) return s; } catch (e) {} return null; }
+    function can(s) { var f = (s && s.features) || []; return f.indexOf('*') !== -1 || f.indexOf(FEATURE) !== -1; }
+    function deny(clear) {
+        if (clear) { try { localStorage.removeItem(KEY); } catch (e) {} }
+        root.classList.add('auth-pending');
+        location.replace(HOME);
+    }
+    var s = load();
+    if (!s) { return deny(true); }
+    if (!can(s)) { return deny(false); }
+    // Phiên hợp lệ trên máy: cho vào ngay, rồi xác thực lại với máy chủ ở nền
+    fetch(HUB_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'verify', token: s.token })
+    }).then(function (r) { return r.text(); }).then(function (t) {
+        var j = JSON.parse(t);
+        if (!j.ok) { return deny(true); }               // tài khoản bị khóa / token hết hạn
+        s.features = j.data.features || [];
+        s.name = j.data.name || s.name;
+        try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+        if (!can(s)) { deny(false); }                    // bị thu hồi quyền
+    }).catch(function () { /* mất mạng: giữ nguyên phiên cục bộ */ });
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Store Info | 7-Eleven</title>
+<link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<style>
+/* Giao diện đồng bộ với webapp Kiểm date / Giao việc: nhẹ, không blur, không animation */
+:root{--bg:#eef2f0;--card:#fff;--text:#1f2a24;--muted:#66756d;--border:#dbe3de;--input:#fff;--soft:#f3f6f4;--green:#00843D;--red:#EE2E24;--pass:#dcfce7;--pass-t:#14532d;--fail:#fee2e2;--fail-t:#991b1b}
+.dark{--bg:#0e1311;--card:#171d1a;--text:#e8efeb;--muted:#93a39a;--border:#2a342f;--input:#1f2723;--soft:#1f2723;--pass:#14301f;--pass-t:#86efac;--fail:#3b1517;--fail-t:#fca5a5;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}.hidden{display:none!important}
+.container{max-width:1280px;margin:0 auto;padding:16px}
+.topbar{background:#0f1a15;color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:inset 0 3px 0 var(--green)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:48px;height:48px;border-radius:12px;background:#fff;padding:2px;object-fit:cover;flex-shrink:0}
+.brand h1{margin:0;font-size:17px;font-weight:700}.brand h1 .sep{color:var(--red)}.brand h1 .accent{color:#34d399}
+.brand p{margin:2px 0 0;color:#a1a1aa;font-size:12px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:600;color:#fff;background:#52525b;text-decoration:none;display:inline-block;text-align:center}
+.btn:active{opacity:.8}.btn:disabled{opacity:.5;pointer-events:none}
+.btn.g{background:var(--green)}
+.btn-ghost{background:rgba(255,255,255,.14);color:#d1fae5}
+.input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--input);color:var(--text);outline:none;font-size:16px}
+.input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,132,61,.25)}
+.home-grid{display:grid;grid-template-columns:1fr;gap:16px;max-width:900px;margin:20px auto}
+@media (min-width:700px){.home-grid{grid-template-columns:1fr 1fr}}
+.home-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;color:var(--text);width:100%}
+.home-card:active{background:var(--soft)}
+@media (hover:hover){.home-card:hover{border-color:var(--green)}}
+.home-card .ico{font-size:40px;line-height:1}.home-card .t{font-size:20px;font-weight:700}.home-card .d{color:var(--muted)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.bar .input{flex:1;min-width:200px;max-width:420px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-weight:700}
+.chip{border-radius:999px;padding:5px 12px;background:var(--card);border:1px solid var(--border)}
+.chip.p{background:var(--pass);color:var(--pass-t);border-color:transparent}.chip.f{background:var(--fail);color:var(--fail-t);border-color:transparent}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--card);max-height:calc(100vh - 260px)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{background:var(--green);color:#fff;text-align:left;padding:10px;font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:1}
+.t td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.t th.r{text-align:right}.t td.n{white-space:nowrap}.t td.r{text-align:right;white-space:nowrap}
+.t tr.pass td{background:var(--pass);color:var(--pass-t)}
+.t tr.fail td{background:var(--fail);color:var(--fail-t)}
+.t tr.pass td,.t tr.fail td{border-bottom-color:rgba(0,0,0,.06)}
+.t td b{font-weight:800}.tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.55)}
+.dark .tag{background:rgba(0,0,0,.35)}
+.t .empty{text-align:center;color:var(--muted);padding:28px 10px;font-weight:600}
+.t .empty.err{color:var(--red)}
+.t td.ml{white-space:normal;min-width:110px}.chip.p2{background:var(--pass);color:var(--pass-t);border-color:transparent}
+.note{font-size:12px;color:var(--muted);font-weight:600;margin:8px 0 0}
+@media screen and (max-width:767px){
+ body{font-size:15px}
+ .container{padding:10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .topbar{flex-wrap:nowrap;padding:10px 12px;margin-bottom:12px;border-radius:14px}
+ .brand img{width:40px;height:40px}.brand h1{font-size:14px;line-height:1.25}
+ .brand h1 .sep{display:none}.brand h1 .accent{display:block;font-size:12px}.brand p{display:none}
+ .top-actions{flex-wrap:nowrap;flex-shrink:0}.btn-ghost .lbl{display:none}
+ .btn{min-height:44px}.btn-ghost{min-width:44px;padding-left:0;padding-right:0}
+ .input{min-height:44px}.home-card{padding:20px}
+ .table-wrap{max-height:calc(100vh - 300px)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="brand">
+      <a id="bLogo" href="index.html" aria-label="Về trang chủ hệ thống" title="Về trang chủ hệ thống" style="display:block;line-height:0;flex-shrink:0;border:0;background:none;padding:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven" width="48" height="48"></a>
+      <div><h1>Hệ thống nội bộ <span class="sep">|</span> <span class="accent">Store Info</span></h1><p id="sub">Thông tin các cửa hàng đang hoạt động</p></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="bHome">🏠<span class="lbl"> Trang chủ</span></button>
+      <button class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()">🌙<span class="lbl"> Chế độ tối</span></button>
+    </div>
+  </header>
+
+  <div id="vHome" class="home-grid">
+    <button class="home-card" id="bSI"><span class="ico">🏪</span><span class="t">Store Info</span><span class="d">Thông tin cửa hàng: địa chỉ, email, OM, AS/AM, SM, SSL</span></button>
+  </div>
+
+  <div id="vSI" class="hidden">
+    <div class="bar"><input class="input" id="sSearch" placeholder="Tìm mã cửa hàng, tên, địa chỉ, OM, AS/AM, SM, SSL..."><button class="btn g" id="sReload">↻ Tải lại</button></div>
+    <div class="sum" id="sSum"></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Store ID</th><th>Store short name</th><th>Address</th><th>Email</th><th>Store number</th><th>OM name</th><th>AS/AM name</th><th>SM 1 name</th><th>SM 2 name</th><th>SSL name</th></tr></thead><tbody id="sTb"></tbody></table></div>
+    <p class="note">Chỉ hiển thị cửa hàng có trạng thái Open.</p>
+  </div>
+</div>
+
+<script>
+/* ====== CẤU HÌNH ====== */
+const SHEET_ID = '1dwCkNEQdpw65TM5cZONwQ87uEaCHqUzcMRwP7ji2JFI';
+const TAB_STORE = 'Sheet11';    // tab chứa thông tin cửa hàng
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+
+/* ---------- Đọc Google Sheet (cần chia sẻ "Bất kỳ ai có liên kết - Người xem") ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim() !== '')).map(r => r.map(x => String(x).trim()));
+}
+const GV = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?sheet=';
+const SHARE_ERR = 'Không đọc được Google Sheet. Hãy mở sheet > Chia sẻ > "Bất kỳ ai có liên kết" (quyền Người xem), và kiểm tra lại SHEET_ID / tên tab.';
+function loadJsonp(tab) {   // cách dự phòng: nạp bằng thẻ script, không bị chặn CORS (kể cả khi mở file từ máy)
+  return new Promise((ok, no) => {
+    const cb = '__gv' + Date.now() + Math.random().toString(36).slice(2, 6), s = document.createElement('script');
+    const done = () => { clearTimeout(tm); delete window[cb]; s.remove(); };
+    const tm = setTimeout(() => { done(); no(new Error(SHARE_ERR)); }, 15000);
+    window[cb] = r => {
+      done();
+      if (!r || r.status === 'error' || !r.table) return no(new Error(SHARE_ERR));
+      const cell = c => (c ? (c.f != null ? c.f : (c.v == null ? '' : c.v)) : '');
+      const head = r.table.cols.map(c => String(c.label || '').trim());
+      const rows = r.table.rows.map(x => (x.c || []).map(c => String(cell(c)).trim()));
+      if (head.some(Boolean)) rows.unshift(head);
+      ok(rows.filter(x => x.some(v => v !== '')));
+    };
+    s.onerror = () => { done(); no(new Error(SHARE_ERR)); };
+    s.src = GV + encodeURIComponent(tab) + '&tqx=responseHandler:' + cb + ';out:json';
+    document.head.appendChild(s);
+  });
+}
+async function loadTab(tab) {
+  try {
+    const r = await fetch(GV + encodeURIComponent(tab) + '&tqx=out:csv'), t = await r.text();
+    if (r.ok && !/^\s*<(!doctype|html)/i.test(t)) return parseCSV(t);
+  } catch (e) { /* bị chặn CORS hoặc mất mạng: thử cách dự phòng */ }
+  return loadJsonp(tab);
+}
+
+/* ---------- Store Info ---------- */
+let SI = null;
+const SI_KEYS = ['id', 'name', 'addr', 'email', 'num', 'om', 'am', 'sm1', 'sm2', 'ssl'];
+function siCol(h) {   // tên cột của sheet -> khoá chuẩn
+  const n = norm(h);
+  return ({ statusadjust: 'status', ceosourcestatus: 'status2', storeid: 'id', shortstorename: 'name', address: 'addr', email: 'email', storenumber: 'num', omname: 'om', asamname: 'am', sm1name: 'sm1', sm2name: 'sm2', sslname: 'ssl' })[n] || null;
+}
+const ml = s => esc(s).replace(/\r?\n/g, '<br>');   // giữ xuống dòng trong ô (vd nhiều số điện thoại)
+async function loadSI() {
+  $('sTb').innerHTML = '<tr><td colspan="10" class="empty">⏳ Đang tải...</td></tr>'; $('sSum').innerHTML = '';
+  try {
+    const rows = await loadTab(TAB_STORE);
+    let hi = -1, map = {};
+    for (let i = 0; i < Math.min(rows.length, 6); i++) {
+      const m = {}; rows[i].forEach((h, c) => { const k = siCol(h); if (k && !(k in m)) m[k] = c; });
+      if ('id' in m && 'name' in m && ('status' in m || 'status2' in m)) { hi = i; map = m; break; }
+    }
+    if (hi < 0) throw new Error('Không thấy tiêu đề cột (status_adjust, store_id, short_store_name, ...) trong tab "' + TAB_STORE + '". Tiêu đề đọc được: ' + (rows[0] || []).join(' | '));
+    const get = (r, k) => (k in map ? (r[map[k]] || '') : '');
+    SI = rows.slice(hi + 1).map(r => {
+      const o = { status: (get(r, 'status') || get(r, 'status2')).trim().toLowerCase() };
+      SI_KEYS.forEach(k => { o[k] = get(r, k); });
+      return o;
+    }).filter(x => x.status === 'open' && x.id);   // chỉ lấy store đang Open
+    SI.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+    renderSI();
+  } catch (e) { $('sTb').innerHTML = '<tr><td colspan="10" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+}
+function renderSI() {
+  const q = norm($('sSearch').value), tb = $('sTb');
+  const list = q ? SI.filter(x => norm(SI_KEYS.map(k => x[k]).join(' ')).includes(q)) : SI;
+  $('sSum').innerHTML = '<span class="chip p">' + SI.length + ' cửa hàng Open</span>' + (q ? '<span class="chip">' + list.length + ' kết quả</span>' : '');
+  if (!SI.length) { tb.innerHTML = '<tr><td colspan="10" class="empty">Chưa có cửa hàng nào ở trạng thái Open.</td></tr>'; return; }
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="10" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
+  tb.innerHTML = list.map(x => '<tr><td class="n"><b>' + esc(x.id) + '</b></td><td class="n">' + esc(x.name) + '</td><td class="ml">' + ml(x.addr) + '</td><td class="n">' + esc(x.email) + '</td><td class="n">' + ml(x.num) + '</td><td class="n">' + esc(x.om) + '</td><td class="n">' + esc(x.am) + '</td><td class="ml">' + ml(x.sm1) + '</td><td class="ml">' + ml(x.sm2) + '</td><td class="ml">' + ml(x.ssl) + '</td></tr>').join('');
+}
+
+/* ---------- Điều hướng ---------- */
+function show(id) {
+  ['vHome', 'vSI'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  $('sub').textContent = id === 'vSI' ? 'Store Info' : 'Thông tin các cửa hàng đang hoạt động';
+  window.scrollTo(0, 0);
+}
+function toggleTheme() {
+  const d = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('theme', d ? 'dark' : 'light'); } catch (e) {}
+  themeLabel();
+}
+function themeLabel() {
+  const d = document.documentElement.classList.contains('dark');
+  $('themeBtn').innerHTML = (d ? '☀️' : '🌙') + '<span class="lbl"> ' + (d ? 'Chế độ sáng' : 'Chế độ tối') + '</span>';
+}
+themeLabel();
+$('bHome').onclick = () => show('vHome');
+$('bSI').onclick = () => { show('vSI'); loadSI(); };
+$('sReload').onclick = loadSI;
+$('sSearch').oninput = () => SI && renderSI();
+</script>
+</body>
+</html>
