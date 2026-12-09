@@ -870,7 +870,8 @@
 
     /* ---------- Kết quả (xem tạm / sau khi gửi / lịch sử) ---------- */
     function resultHTML(res) {
-        const rows = res.rows || [], ent = rows.filter(r => r.entered).sort((a, b) => Math.abs(b.varCost) - Math.abs(a.varCost)), miss = rows.filter(r => !r.entered), zero = rows.filter(r => r.autoZero);
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'vi');   // xếp A → Z (hỗ trợ tiếng Việt)
+        const rows = res.rows || [], ent = rows.filter(r => r.entered).sort(byName), miss = rows.filter(r => !r.entered).sort(byName), zero = rows.filter(r => r.autoZero);
         const sumv = f => ent.reduce((a, r) => a + (f(r.varCost) ? r.varCost : 0), 0), pos = sumv(v => v > 0), neg = sumv(v => v < 0), tot = pos + neg;
         let h = `<div class="tot"><div>Tổng var cost<b class="${cls(tot)}">${fmt(tot)}</b></div><div>Đã nhập<b>${ent.length}/${rows.length}</b></div><div>Dư (+)<b class="pos">${fmt(pos)}</b></div><div>Hụt (−)<b class="neg">${fmt(neg)}</b></div></div>`;
         if (zero.length) h += `<div class="warn">ℹ <b>${zero.length}</b> nguyên liệu chưa nhập đã được tự điền <b>0</b> và tính var cost như bình thường (đánh dấu "tự điền 0" trong bảng).</div>`;
