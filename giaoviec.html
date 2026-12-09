@@ -142,7 +142,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
     <div class="weekbar"><button class="btn" id="bRepBack">← Danh sách công việc</button><select class="input" id="rpSel" aria-label="Chọn tuần"></select><span class="sum" id="rpSum"></span></div>
     <h2 style="margin:0 0 8px;font-size:16px" id="rpTitle"></h2>
     <div class="table-wrap"><table class="rp"><thead><tr><th>Thứ</th><th>Ca thực hiện</th><th>Nội dung công việc</th><th>Người thực hiện</th><th>Thời gian hoàn thành</th></tr></thead><tbody id="rpTb"></tbody></table></div>
-    <p class="hint">Ca A: 6h–14h · Ca B: 14h–22h · Ca C: các giờ còn lại (22h–6h). Chỉ gồm công việc của cửa hàng đang chọn.</p>
+    <p class="hint">Báo cáo tự tổng hợp cả các việc được check bên sơ đồ (kiểm date, vệ sinh, bắn bảng giá từng kệ; vệ sinh nhà vệ sinh). Ca A: 6h–14h · Ca B: 14h–22h · Ca C: các giờ còn lại (22h–6h). Chỉ gồm công việc của cửa hàng đang chọn.</p>
   </div>
 
   <div id="vMap" class="hidden">
@@ -295,7 +295,7 @@ function renderReport() {
   $('rpSel').innerHTML = weeks.map(w => '<option value="' + w + '"' + (w === wk ? ' selected' : '') + '>' + (w === RP.current ? 'Tuần này' : 'Tuần') + ' ' + wkLabel(w) + '</option>').join('');
   $('rpTitle').textContent = 'Báo cáo công việc theo tuần – Cửa hàng ' + STORE + ' (' + wkLabel(wk) + ')';
   const cells = DAY_T.map(() => ({ A: [], B: [], C: [] })); let n = 0;
-  RP.items.filter(t => t.doneAt).forEach(t => {
+  RP.items.concat(RP.auto || []).filter(t => t.doneAt).forEach(t => {   // gồm cả việc check bên sơ đồ: kiểm date / vệ sinh / bảng giá kệ, vệ sinh nhà vệ sinh
     const p = vnParts(t.doneAt); if (!p) return;
     const di = Math.min(6, Math.max(0, Math.round((Date.UTC(p.y, p.m - 1, p.d) - monUtc) / 864e5)));
     cells[di][shiftOf(p.h)].push(t); n++;
