@@ -436,6 +436,15 @@
             .progress-line{ font-size:14px; }
         }
 
+
+        /* ===== Cố định hàng tiêu đề cột khi cuộn (Xem tạm + Xem lại báo cáo kiểm MTO) ===== */
+        @media screen and (min-width:768px){
+            .table-wrap.freeze{ overflow:auto; max-height:calc(100vh - 150px); -webkit-overflow-scrolling:touch; }
+            .table-wrap.freeze thead th{ position:sticky; top:0; z-index:5; box-shadow:0 2px 0 rgba(0,0,0,.18); }
+        }
+        @media print{ .table-wrap.freeze{ max-height:none !important; overflow:visible !important; } .table-wrap.freeze thead th{ position:static !important; box-shadow:none !important; } }
+        body.report-print .table-wrap.freeze{ max-height:none !important; overflow:visible !important; }
+        body.report-print .table-wrap.freeze thead th{ position:static !important; box-shadow:none !important; }
 </style>
 </head>
 <body>
@@ -882,7 +891,7 @@
                 + miss.map(r => `<tr><td class="name strong" data-label="Nguyên liệu">${esc_(r.name)}</td><td data-label="Nhóm">${esc_(r.section)}</td><td class="c" data-label="INV">${fmt(r.inv, 2)}</td></tr>`).join('') + '</tbody></table></div></details>';
         } else if (rows.length && !zero.length) h += '<div class="warn" style="background:#ecfdf3;color:#047857">✅ Đã nhập đủ tất cả nguyên liệu.</div>';
         h += (res.warnings || []).map(w => `<div class="warn">⚠ ${esc_(w)}</div>`).join('');
-        h += `<div class="table-wrap"><table><thead><tr><th>Nguyên liệu</th><th class="c th-lot">Đếm</th><th class="c th-odd">Ly</th><th class="c th-odd">Mẻ</th><th class="c th-sum">SUM</th><th class="c">INV</th><th class="c th-var">VAR</th><th class="c">Var cost</th></tr></thead><tbody>`
+        h += `<div class="table-wrap freeze"><table><thead><tr><th>Nguyên liệu</th><th class="c th-lot">Đếm</th><th class="c th-odd">Ly</th><th class="c th-odd">Mẻ</th><th class="c th-sum">SUM</th><th class="c">INV</th><th class="c th-var">VAR</th><th class="c">Var cost</th></tr></thead><tbody>`
             + ent.map(r => `<tr><td class="name strong" data-label="Nguyên liệu">${esc_(r.name)}${r.costMissing ? '<span class="tag">thiếu giá</span>' : ''}${r.invMissing ? '<span class="tag">thiếu INV</span>' : ''}${r.autoZero ? '<span class="tag">tự điền 0</span>' : ''}</td><td class="c" data-label="Đếm">${fmt(r.counted, 2)}</td><td class="c" data-label="Ly">${fmt(r.fromPortion, 2)}</td><td class="c" data-label="Mẻ">${fmt(r.fromMix)}</td><td class="c sum" data-label="SUM">${fmt(r.sum, 2)}</td><td class="c" data-label="INV">${fmt(r.inv, 2)}</td><td class="c ${cls(r.var)}" data-label="VAR">${fmt(r.var, 2)}</td><td class="c ${cls(r.varCost)}" data-label="Var cost">${fmt(r.varCost)}</td></tr>`).join('')
             + '</tbody></table></div>' + (ent.length ? '' : '<div class="empty">Chưa có nguyên liệu nào được nhập.</div>');
         return h;
