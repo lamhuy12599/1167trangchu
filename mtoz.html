@@ -751,7 +751,8 @@
         setHint('⏳ Đang tra mã...');
         try {
             const r = await api('lookupBarcode', { code });
-            if (r.material) { if (!findItem('MATERIAL', r.material.id)) await fetchMaster(); selectItem('MATERIAL', r.material.id); setHint('✅ ' + r.material.name, 'ok'); }
+            if (r.material && r.material.hidden) setHint('ℹ ' + r.material.name + ' có INV = 0 nên được ẩn khỏi mục kiểm đếm', 'teal');
+            else if (r.material) { if (!findItem('MATERIAL', r.material.id)) await fetchMaster(); selectItem('MATERIAL', r.material.id); setHint('✅ ' + r.material.name, 'ok'); }
             else if (r.semi) { selectItem('SEMI', r.semi.id); setHint('✅ ' + r.semi.name, 'ok'); }
             else if (r.canAdd) { setHint('Mã có trong Products nhưng chưa nằm trong danh sách kiểm đếm: ' + r.product.name, 'teal'); openMat(null, r.product); }
             else setHint('❌ Không tìm thấy mã ' + code + ' trong danh mục');
@@ -820,9 +821,9 @@
         $('entryList').innerHTML = items.map(([t, it]) => {
             const e = findEntry(t, it.id), miss = !e, id = esc_(it.id);
             const nameTd = `<td class="name strong" data-label="${semiTab ? 'Bán thành phẩm' : 'Nguyên liệu'}">${esc_(it.name)} <span class="st tag ${miss ? 'tag-miss' : 'tag-ok'}">${miss ? 'Chưa nhập' : 'Đã nhập'}</span></td>`;
-            const edit = `<td class="delc no-print"><button class="del" title="Chỉnh sửa" onclick="editFromRow(this)">✏️</button></td>`;
+            const edit = it.auto ? `<td class="delc no-print"><span title="Công thức lấy tự động từ Sheet1">🔄</span></td>` : `<td class="delc no-print"><button class="del" title="Chỉnh sửa" onclick="editFromRow(this)">✏️</button></td>`;
             if (semiTab) {
-                return `<tr data-t="SEMI" data-id="${id}" class="${miss ? 'miss' : ''}">${nameTd}<td data-label="Loại">${it.kind === 'MIX' ? 'Mẻ · yield ' + fmt(it.yield) + ' ml' : 'Chiết ly'}${(it.recipe || []).length ? '' : ' <span class="tag tag-miss">chưa có công thức</span>'}</td>`
+                return `<tr data-t="SEMI" data-id="${id}" class="${miss ? 'miss' : ''}">${nameTd}<td data-label="Loại">${it.kind === 'MIX' ? 'Mẻ · yield ' + fmt(it.yield) + ' ml' : 'Chiết ly' + (it.auto ? ' · tự động' : '')}${(it.recipe || []).length ? '' : ' <span class="tag tag-miss">chưa có công thức</span>'}</td>`
                     + `<td class="c" data-label="Số ${it.kind === 'MIX' ? 'ml còn lại' : 'ly'}"><input class="input cell" type="number" min="0" inputmode="decimal" placeholder="—" data-t="SEMI" data-id="${id}" data-f="qty" value="${e ? esc_(e.qty) : ''}"></td>`
                     + `<td class="c sum span3" data-label="Đã nhập"><span class="sumv">${sumText('SEMI', it, e)}</span></td>${edit}</tr>`;
             }
@@ -869,17 +870,18 @@
 
     /* ---------- Kết quả (xem tạm / sau khi gửi / lịch sử) ---------- */
     function resultHTML(res) {
-        const rows = res.rows || [], ent = rows.filter(r => r.entered).sort((a, b) => Math.abs(b.varCost) - Math.abs(a.varCost)), miss = rows.filter(r => !r.entered);
+        const rows = res.rows || [], ent = rows.filter(r => r.entered).sort((a, b) => Math.abs(b.varCost) - Math.abs(a.varCost)), miss = rows.filter(r => !r.entered), zero = rows.filter(r => r.autoZero);
         const sumv = f => ent.reduce((a, r) => a + (f(r.varCost) ? r.varCost : 0), 0), pos = sumv(v => v > 0), neg = sumv(v => v < 0), tot = pos + neg;
         let h = `<div class="tot"><div>Tổng var cost<b class="${cls(tot)}">${fmt(tot)}</b></div><div>Đã nhập<b>${ent.length}/${rows.length}</b></div><div>Dư (+)<b class="pos">${fmt(pos)}</b></div><div>Hụt (−)<b class="neg">${fmt(neg)}</b></div></div>`;
-        if (miss.length) {
-            h += `<div class="warn-miss">⚠ Còn <b>${miss.length}</b> nguyên liệu <b>CHƯA NHẬP</b> — chưa được tính vào var cost. Nếu thực tế đã kiểm mà hết hàng, hãy nhập <b>0</b> (sẽ tính là hụt).</div>`
+        if (zero.length) h += `<div class="warn">ℹ <b>${zero.length}</b> nguyên liệu chưa nhập đã được tự điền <b>0</b> và tính var cost như bình thường (đánh dấu "tự điền 0" trong bảng).</div>`;
+        if (miss.length) {   // chỉ còn xuất hiện ở các đợt cũ đã lưu trước đây
+            h += `<div class="warn-miss">⚠ Còn <b>${miss.length}</b> nguyên liệu <b>CHƯA NHẬP</b> — chưa được tính vào var cost.</div>`
                 + `<details class="miss-list"><summary>Xem ${miss.length} nguyên liệu chưa nhập</summary><div class="table-wrap"><table><thead><tr><th>Nguyên liệu</th><th>Nhóm</th><th class="c">INV</th></tr></thead><tbody>`
                 + miss.map(r => `<tr><td class="name strong" data-label="Nguyên liệu">${esc_(r.name)}</td><td data-label="Nhóm">${esc_(r.section)}</td><td class="c" data-label="INV">${fmt(r.inv, 2)}</td></tr>`).join('') + '</tbody></table></div></details>';
-        } else if (rows.length) h += '<div class="warn" style="background:#ecfdf3;color:#047857">✅ Đã nhập đủ tất cả nguyên liệu.</div>';
+        } else if (rows.length && !zero.length) h += '<div class="warn" style="background:#ecfdf3;color:#047857">✅ Đã nhập đủ tất cả nguyên liệu.</div>';
         h += (res.warnings || []).map(w => `<div class="warn">⚠ ${esc_(w)}</div>`).join('');
         h += `<div class="table-wrap"><table><thead><tr><th>Nguyên liệu</th><th class="c th-lot">Đếm</th><th class="c th-odd">Ly</th><th class="c th-odd">Mẻ</th><th class="c th-sum">SUM</th><th class="c">INV</th><th class="c th-var">VAR</th><th class="c">Var cost</th></tr></thead><tbody>`
-            + ent.map(r => `<tr><td class="name strong" data-label="Nguyên liệu">${esc_(r.name)}${r.costMissing ? '<span class="tag">thiếu giá</span>' : ''}${r.invMissing ? '<span class="tag">thiếu INV</span>' : ''}</td><td class="c" data-label="Đếm">${fmt(r.counted, 2)}</td><td class="c" data-label="Ly">${fmt(r.fromPortion, 2)}</td><td class="c" data-label="Mẻ">${fmt(r.fromMix)}</td><td class="c sum" data-label="SUM">${fmt(r.sum, 2)}</td><td class="c" data-label="INV">${fmt(r.inv, 2)}</td><td class="c ${cls(r.var)}" data-label="VAR">${fmt(r.var, 2)}</td><td class="c ${cls(r.varCost)}" data-label="Var cost">${fmt(r.varCost)}</td></tr>`).join('')
+            + ent.map(r => `<tr><td class="name strong" data-label="Nguyên liệu">${esc_(r.name)}${r.costMissing ? '<span class="tag">thiếu giá</span>' : ''}${r.invMissing ? '<span class="tag">thiếu INV</span>' : ''}${r.autoZero ? '<span class="tag">tự điền 0</span>' : ''}</td><td class="c" data-label="Đếm">${fmt(r.counted, 2)}</td><td class="c" data-label="Ly">${fmt(r.fromPortion, 2)}</td><td class="c" data-label="Mẻ">${fmt(r.fromMix)}</td><td class="c sum" data-label="SUM">${fmt(r.sum, 2)}</td><td class="c" data-label="INV">${fmt(r.inv, 2)}</td><td class="c ${cls(r.var)}" data-label="VAR">${fmt(r.var, 2)}</td><td class="c ${cls(r.varCost)}" data-label="Var cost">${fmt(r.varCost)}</td></tr>`).join('')
             + '</tbody></table></div>' + (ent.length ? '' : '<div class="empty">Chưa có nguyên liệu nào được nhập.</div>');
         return h;
     }
@@ -887,7 +889,7 @@
         if (!lastRes || !lastRes.rows.length) { showToast_('Chưa có kết quả để xuất'); return; }
         try {
             await loadScript_(XLSX_URL, 'XLSX');
-            const data = lastRes.rows.map(r => ({ 'Nguyên liệu': r.name, 'Nhóm': r.section, 'Đơn vị': r.uom, 'Trạng thái': r.entered ? 'Đã nhập' : 'CHƯA NHẬP',
+            const data = lastRes.rows.map(r => ({ 'Nguyên liệu': r.name, 'Nhóm': r.section, 'Đơn vị': r.uom, 'Trạng thái': r.autoZero ? 'Tự điền 0' : (r.entered ? 'Đã nhập' : 'CHƯA NHẬP'),
                 'Đếm (chẵn×MOQ+lẻ)': r.entered ? r.counted : '', 'Từ BTP chiết ly': r.entered ? r.fromPortion : '', 'Từ BTP mẻ': r.entered ? r.fromMix : '',
                 'SUM': r.entered ? r.sum : '', 'INV': r.inv, 'VAR': r.entered ? r.var : '', 'Giá vốn': r.cost, 'Var cost': r.entered ? r.varCost : '' }));
             const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Var cost');
@@ -925,7 +927,7 @@
             const pre = (pv && !pv.done && pv.sig === sig) ? pv.res : await api('preview', { entries: payload() });
             const miss = pre.notEntered || [];
             let msg = 'Gửi kết quả kiểm đếm lên hệ thống? Dữ liệu được lưu 4 tuần.';
-            if (miss.length) msg = `⚠ Còn ${miss.length} nguyên liệu CHƯA NHẬP (không tính vào var cost):\n• ` + miss.slice(0, 8).map(m => m.name).join('\n• ') + (miss.length > 8 ? `\n• ... và ${miss.length - 8} mục khác` : '') + '\n\nNếu đã kiểm mà hết hàng, hãy nhập 0 (tính là hụt).\nVẫn gửi và lưu?';
+            if (miss.length) msg = `ℹ ${miss.length} nguyên liệu chưa nhập sẽ được tính = 0 (hụt bằng INV):\n• ` + miss.slice(0, 8).map(m => m.name).join('\n• ') + (miss.length > 8 ? `\n• ... và ${miss.length - 8} mục khác` : '') + '\n\nVẫn gửi và lưu?';
             if (!confirm(msg)) return;
             if (!clientId) { clientId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveEntries(); }
             const r = await api('submit', { clientId, counter, storeNo, countDate, entries: payload() });
