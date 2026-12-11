@@ -298,6 +298,32 @@
   .alarmactions .btn.primary{ order:2; }
   .alarmactions .btn.secondary{ order:1; }
 
+  /* ---------- Cửa hàng ---------- */
+  .storebtn{ width:auto; padding:0 11px; gap:6px; font-weight:800; font-size:13px; }
+  .storebtn svg{ width:17px; height:17px; }
+  #storeOverlay{
+    position:fixed; inset:0; z-index:400; background:rgba(15,26,21,.7);
+    display:none; align-items:center; justify-content:center; padding:24px;
+  }
+  #storeOverlay.show{ display:flex; }
+  #storeSheet{
+    width:100%; max-width:360px; background:var(--card); border-radius:20px; border-top:4px solid var(--green);
+    padding:24px 20px 20px; text-align:center;
+  }
+  #storeSheet h2{ margin:0 0 4px; font-size:19px; font-weight:800; }
+  #storeSheet p{ margin:0 0 14px; color:var(--muted); font-size:13px; }
+  #storeInput{
+    width:100%; height:52px; border:2px solid var(--border); border-radius:12px; background:var(--soft);
+    text-align:center; font-size:24px; font-weight:800; letter-spacing:.08em; outline:none;
+  }
+  #storeInput:focus{ border-color:var(--green); }
+  #storeErr{ color:var(--red); font-size:12px; font-weight:600; min-height:16px; margin:6px 0 0; }
+  #storeGo{ width:100%; margin-top:10px; height:46px; border:0; border-radius:12px; background:var(--green); color:#fff; font-weight:800; font-size:16px; }
+  #storeCancel{ width:100%; margin-top:8px; height:40px; border:0; border-radius:12px; background:transparent; color:var(--muted); font-weight:700; display:none; }
+  .storelist{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:12px; }
+  .storechip{ border:1px solid var(--border); background:var(--soft); border-radius:999px; padding:6px 12px; font-weight:700; font-size:13px; }
+  .storechip:active{ background:var(--border); }
+
   @media (max-width:520px){
     .brand h1 .sep{ display:none; }
     .brand h1 .accent{ display:block; }
@@ -317,10 +343,14 @@
       <a href="index.html" aria-label="Về trang chủ" title="Về trang chủ" style="display:block;line-height:0;flex-shrink:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/7-eleven_logo.svg/960px-7-eleven_logo.svg.png" alt="7-Eleven - về trang chủ" width="42" height="42"></a>
       <div class="brandtext">
         <h1>Hệ thống nội bộ<span class="sep"> | </span><span class="accent">Việc cần làm</span></h1>
-        <p>Thực hiện bởi Lâm Huy</p>
+        <p>Thực hiện bởi Lâm Huy · Cửa hàng <b id="storeLabel">—</b></p>
       </div>
     </div>
     <div class="topbtns">
+      <div class="glassbtn storebtn" id="storeBtn" title="Đổi cửa hàng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
+        <span id="storeBtnText">—</span>
+      </div>
       <div class="glassbtn" id="cleanupBtn" title="Dọn việc đã qua">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/><line x1="10" y1="11" x2="10" y2="16"/><line x1="14" y1="11" x2="14" y2="16"/></svg>
       </div>
@@ -458,6 +488,18 @@
   </div>
 </div>
 
+<div id="storeOverlay">
+  <div id="storeSheet">
+    <h2>Nhập số cửa hàng</h2>
+    <p>Mỗi cửa hàng có danh sách việc riêng. Số mới sẽ tự tạo trang mới.</p>
+    <input id="storeInput" type="text" inputmode="numeric" maxlength="6" placeholder="VD: 1167" autocomplete="off">
+    <div id="storeErr"></div>
+    <button id="storeGo">Vào cửa hàng</button>
+    <button id="storeCancel">Huỷ</button>
+    <div class="storelist" id="storeList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -471,13 +513,17 @@ const HOUR_PX = 168;
 const GUTTER_PX = 46;   // phải khớp --gutter-w trong CSS
 const LS_KEY = "timeline_tasks_v1";
 const STAFF_LS_KEY = "timeline_staffmode_v1";
+const STORE_LS_KEY = "timeline_store_v1";
+const STORES_LIST_KEY = "timeline_stores_list_v1";
+const LEGACY_STORE = "1167";   // dữ liệu cũ (chưa có số cửa hàng) thuộc về cửa hàng này
+let currentStore = localStorage.getItem(STORE_LS_KEY) || "";
 let tasks = [];
 let editingId = null;
 let managing = false;
 let notifTimers = {};
 let selectedDate = new Date();
 selectedDate.setHours(0,0,0,0);
-let staffMode = localStorage.getItem(STAFF_LS_KEY) || "1";
+let staffMode = "1";
 let fTeardownVal = "1";
 let fAssigneeVal = "";
 
@@ -552,6 +598,7 @@ function normalizeDateField(v, fallback){
 function normalizeTask(t){
   const start = normalizeTimeField(t.start, "08:00");
   return Object.assign({}, t, {
+    store: currentStore,
     date: normalizeDateField(t.date, isoDate(new Date())),
     start,
     end: normalizeTimeField(t.end, start),
@@ -584,11 +631,14 @@ function occursOnDate(task, dateStr){
 
 /* ---------------- Data layer ---------------- */
 async function loadTasks(){
+  const reqStore = currentStore;
   if(isConfigured()){
     try{
-      const res = await fetch(SHEET_API_URL + "?action=list");
+      const res = await fetch(SHEET_API_URL + "?action=list&store=" + encodeURIComponent(reqStore));
       const data = await res.json();
+      if(reqStore !== currentStore) return;   // đã đổi cửa hàng trong lúc tải
       tasks = (data.tasks || []).map(normalizeTask);
+      writeLocal();
       $("configBanner").style.display = "none";
     }catch(err){
       showToast("Không tải được dữ liệu từ Google Sheet");
@@ -602,10 +652,12 @@ async function loadTasks(){
   render();
   scheduleAllAlarms();
 }
+// Dữ liệu tạm của cửa hàng 1167 giữ nguyên khoá cũ → dữ liệu cũ tự chuyển sang 1167
+function lsKey(){ return currentStore === LEGACY_STORE ? LS_KEY : LS_KEY + "_" + currentStore; }
 function readLocal(){
-  try{ return JSON.parse(localStorage.getItem(LS_KEY)) || []; }catch(e){ return []; }
+  try{ return JSON.parse(localStorage.getItem(lsKey())) || []; }catch(e){ return []; }
 }
-function writeLocal(){ localStorage.setItem(LS_KEY, JSON.stringify(tasks)); }
+function writeLocal(){ localStorage.setItem(lsKey(), JSON.stringify(tasks)); }
 
 async function upsertTask(task){
   if(isConfigured()){
@@ -629,7 +681,7 @@ async function deleteTask(id){
       await fetch(SHEET_API_URL, {
         method:"POST",
         headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify({action:"delete", id})
+        body: JSON.stringify({action:"delete", id, store: currentStore})
       });
     }catch(err){ showToast("Lỗi xoá trên Google Sheet"); }
   }
@@ -690,7 +742,7 @@ document.querySelectorAll(".staffseg").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     if(btn.dataset.mode === staffMode) return;
     staffMode = btn.dataset.mode;
-    localStorage.setItem(STAFF_LS_KEY, staffMode);
+    localStorage.setItem(STAFF_LS_KEY + "_" + currentStore, staffMode);
     syncStaffPillUI();
     render();
   });
@@ -986,6 +1038,7 @@ $("saveBtn").addEventListener("click", ()=>{
   const alarmOn = $("fAlarmToggle").classList.contains("on");
   const task = {
     id: editingId || uid(),
+    store: currentStore,
     title, content: $("fContent").value.trim(),
     date: $("fDate").value || isoDate(selectedDate),
     start, end,
@@ -1143,9 +1196,67 @@ $("alarmSnoozeBtn").addEventListener("click", ()=>{
 });
 
 /* ---------------- Init ---------------- */
+/* ---------------- Cửa hàng ---------------- */
+function getKnownStores(){
+  let list = [];
+  try{ list = JSON.parse(localStorage.getItem(STORES_LIST_KEY)) || []; }catch(e){}
+  if(list.indexOf(LEGACY_STORE) === -1) list.unshift(LEGACY_STORE);
+  return list;
+}
+function rememberStore(st){
+  const list = getKnownStores();
+  if(list.indexOf(st) === -1) list.push(st);
+  localStorage.setItem(STORES_LIST_KEY, JSON.stringify(list));
+}
+function openStoreModal(canCancel){
+  $("storeErr").textContent = "";
+  $("storeInput").value = "";
+  $("storeCancel").style.display = canCancel ? "block" : "none";
+  const box = $("storeList");
+  box.innerHTML = "";
+  getKnownStores().forEach(st=>{
+    const b = document.createElement("button");
+    b.className = "storechip"; b.textContent = st;
+    b.addEventListener("click", ()=>chooseStore(st));
+    box.appendChild(b);
+  });
+  $("storeOverlay").classList.add("show");
+  setTimeout(()=>$("storeInput").focus(), 50);
+}
+function chooseStore(st){
+  st = String(st||"").trim();
+  if(!/^\d{1,6}$/.test(st)){ $("storeErr").textContent = "Số cửa hàng chỉ gồm chữ số (tối đa 6 số)"; return; }
+  st = String(parseInt(st,10));
+  const isNew = getKnownStores().indexOf(st) === -1;
+  currentStore = st;
+  localStorage.setItem(STORE_LS_KEY, st);
+  rememberStore(st);
+  $("storeOverlay").classList.remove("show");
+  applyStore();
+  if(isNew) showToast("Đã tạo trang mới cho cửa hàng " + st);
+}
+function applyStore(){
+  $("storeLabel").textContent = currentStore;
+  $("storeBtnText").textContent = currentStore;
+  document.title = "Việc cần làm | CH " + currentStore;
+  staffMode = localStorage.getItem(STAFF_LS_KEY + "_" + currentStore) || "1";
+  managing = false;
+  $("editBtn").classList.remove("active");
+  $("app").classList.remove("managing");
+  tasks = [];
+  Object.values(notifTimers).forEach(clearTimeout); notifTimers = {};
+  syncStaffPillUI();
+  render();
+  loadTasks();
+}
+$("storeBtn").addEventListener("click", ()=>openStoreModal(true));
+$("storeCancel").addEventListener("click", ()=>$("storeOverlay").classList.remove("show"));
+$("storeGo").addEventListener("click", ()=>chooseStore($("storeInput").value));
+$("storeInput").addEventListener("keydown", e=>{ if(e.key==="Enter") chooseStore($("storeInput").value); });
+
 syncDateUI();
-syncStaffPillUI();
-loadTasks();
+if(currentStore){ rememberStore(currentStore); applyStore(); }
+else { syncStaffPillUI(); openStoreModal(false); }
 setTimeout(()=>{
   const target = timeToHours(nowStr())*HOUR_PX - 160;
   $("timelineScroll").scrollTop = Math.max(0, target);
