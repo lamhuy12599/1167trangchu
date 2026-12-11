@@ -95,6 +95,22 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
  .input{min-height:44px}.home-card{padding:20px}
  .table-wrap{max-height:calc(100vh - 300px)}
 }
+/* ===== Store Info dạng thẻ (card visit) ===== */
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(20,32,28,.04)}
+.sc-head{display:flex;align-items:center;gap:12px;min-width:0}
+.sc-id{font-size:40px;font-weight:800;line-height:1;letter-spacing:-1px;color:var(--green);flex:none}
+.sc-name{font-size:15px;font-weight:700;line-height:1.3;min-width:0;overflow-wrap:anywhere;padding-left:12px;border-left:3px solid var(--red)}
+.sc-info{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.sc-row{display:flex;gap:8px;align-items:flex-start;min-width:0}
+.sc-row .ic{flex:none;width:18px;text-align:center;line-height:1.4}
+.sc-row span:last-child{min-width:0;overflow-wrap:anywhere}
+.sc-staff{background:var(--soft);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.sc-staff div{min-width:0}
+.sc-staff small{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+.sc-staff span{display:block;font-size:12.5px;overflow-wrap:anywhere}
+.scards .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:28px 10px;font-weight:600}
+.scards .empty.err{color:var(--red)}
 </style>
 </head>
 <body>
@@ -117,7 +133,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   <div id="vSI" class="hidden">
     <div class="bar"><input class="input" id="sSearch" placeholder="Tìm mã cửa hàng, tên, địa chỉ, OM, AS/AM, SM, SSL..."><button class="btn g" id="sReload">↻ Tải lại</button></div>
     <div class="sum" id="sSum"></div>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Store ID</th><th>Store short name</th><th>Address</th><th>Email</th><th>Store number</th><th>OM name</th><th>AS/AM name</th><th>SM 1 name</th><th>SM 2 name</th><th>SSL name</th></tr></thead><tbody id="sTb"></tbody></table></div>
+    <div class="scards" id="sList"></div>
     <p class="note">Chỉ hiển thị cửa hàng có trạng thái Open.</p>
   </div>
 </div>
@@ -183,7 +199,7 @@ function siCol(h) {   // tên cột của sheet -> khoá chuẩn
 }
 const ml = s => esc(s).replace(/\r?\n/g, '<br>');   // giữ xuống dòng trong ô (vd nhiều số điện thoại)
 async function loadSI() {
-  $('sTb').innerHTML = '<tr><td colspan="10" class="empty">⏳ Đang tải...</td></tr>'; $('sSum').innerHTML = '';
+  $('sList').innerHTML = '<div class="empty">⏳ Đang tải...</div>'; $('sSum').innerHTML = '';
   try {
     const rows = await loadTab(TAB_STORE);
     let hi = -1, map = {};
@@ -200,15 +216,22 @@ async function loadSI() {
     }).filter(x => x.status === 'open' && x.id);   // chỉ lấy store đang Open
     SI.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
     renderSI();
-  } catch (e) { $('sTb').innerHTML = '<tr><td colspan="10" class="empty err">❌ ' + esc(e.message) + '</td></tr>'; }
+  } catch (e) { $('sList').innerHTML = '<div class="empty err">❌ ' + esc(e.message) + '</div>'; }
 }
 function renderSI() {
-  const q = norm($('sSearch').value), tb = $('sTb');
+  const q = norm($('sSearch').value), tb = $('sList');
   const list = q ? SI.filter(x => norm(SI_KEYS.map(k => x[k]).join(' ')).includes(q)) : SI;
   $('sSum').innerHTML = '<span class="chip p">' + SI.length + ' cửa hàng Open</span>' + (q ? '<span class="chip">' + list.length + ' kết quả</span>' : '');
-  if (!SI.length) { tb.innerHTML = '<tr><td colspan="10" class="empty">Chưa có cửa hàng nào ở trạng thái Open.</td></tr>'; return; }
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="10" class="empty">Không có kết quả phù hợp.</td></tr>'; return; }
-  tb.innerHTML = list.map(x => '<tr><td class="n"><b>' + esc(x.id) + '</b></td><td class="n">' + esc(x.name) + '</td><td class="ml">' + ml(x.addr) + '</td><td class="n">' + esc(x.email) + '</td><td class="n">' + ml(x.num) + '</td><td class="n">' + esc(x.om) + '</td><td class="n">' + esc(x.am) + '</td><td class="ml">' + ml(x.sm1) + '</td><td class="ml">' + ml(x.sm2) + '</td><td class="ml">' + ml(x.ssl) + '</td></tr>').join('');
+  if (!SI.length) { tb.innerHTML = '<div class="empty">Chưa có cửa hàng nào ở trạng thái Open.</div>'; return; }
+  if (!list.length) { tb.innerHTML = '<div class="empty">Không có kết quả phù hợp.</div>'; return; }
+  const row = (ic, v) => v ? '<div class="sc-row"><span class="ic">' + ic + '</span><span>' + ml(v) + '</span></div>' : '';
+  const stf = (l, v) => v ? '<div><small>' + l + '</small><span>' + ml(v) + '</span></div>' : '';
+  tb.innerHTML = list.map(x => {
+    const staff = stf('OM', x.om) + stf('AS/AM', x.am) + stf('SM 1', x.sm1) + stf('SM 2', x.sm2) + stf('SSL', x.ssl);
+    return '<article class="sc"><div class="sc-head"><div class="sc-id">' + esc(x.id) + '</div>' + (x.name ? '<div class="sc-name">' + esc(x.name) + '</div>' : '') + '</div>'
+      + '<div class="sc-info">' + row('📍', x.addr) + row('✉️', x.email) + row('📞', x.num) + '</div>'
+      + (staff ? '<div class="sc-staff">' + staff + '</div>' : '') + '</article>';
+  }).join('');
 }
 
 /* ---------- Điều hướng ---------- */
